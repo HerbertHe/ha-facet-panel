@@ -6,11 +6,14 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
 from .catalog import build_catalog, make_chunks, validate_settings
 from .const import DOMAIN, MAX_NOTICE, PANEL_PATH, STATIC_PATH, VERSION
 from .manager import PanelManager, registered_rows
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config):

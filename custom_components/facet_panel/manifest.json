@@ -1,12 +1,24 @@
 {
-    "domain": "facet_panel",
-    "name": "FACET Manager",
-    "codeowners": ["@HerbertHe"],
-    "config_flow": true,
-    "dependencies": ["esphome", "frontend", "panel_custom"],
-    "documentation": "https://github.com/HerbertHe/ha-facet-panel",
-    "iot_class": "local_push",
-    "issue_tracker": "https://github.com/HerbertHe/ha-facet-panel/issues",
-    "requirements": [],
-    "version": "0.1.0"
+  "domain": "facet_panel",
+  "name": "FACET Manager",
+  "categories": [
+    "diy_makers.boards_hardware"
+  ],
+  "codeowners": [
+    "@HerbertHe"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "esphome",
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/HerbertHe/ha-facet-panel",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/HerbertHe/ha-facet-panel/issues",
+  "requirements": [],
+  "version": "0.1.0"
 }
