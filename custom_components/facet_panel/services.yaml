@@ -1,0 +1,17 @@
+send_notice:
+  name: Send FACET notice
+  description: Deliver a text notification to one configured FACET panel. Does not execute device commands or automatically play audio.
+  fields:
+    panel:
+      name: Panel config entry ID
+      description: Copy this ID from the FACET Manager panel.
+      required: true
+      selector:
+        text:
+    message:
+      name: Message
+      description: Plain text, up to 500 characters.
+      required: true
+      selector:
+        text:
+          multiline: true

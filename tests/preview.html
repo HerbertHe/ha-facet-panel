@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FACET Manager synthetic preview</title>
+<style>body{margin:0;background:#eef2f8;--primary-background-color:#eef2f8;--card-background-color:#fff;--primary-text-color:#17243d;--secondary-text-color:#66738a;--divider-color:#dbe2ed;font:14px system-ui,sans-serif}ha-menu-button{display:inline-flex;min-width:22px;color:#64748b}ha-icon{display:inline-flex;vertical-align:middle}ha-icon svg{width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}</style>
+</head><body><facet-manager-panel></facet-manager-panel>
+<script>
+const paths = { "mdi:tablet-dashboard":"M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm2 3v5h5V6H6zm7 0v5h5V6h-5zm-7 7v5h5v-5H6zm7 0v5h5v-5h-5z",
+"mdi:floor-plan":"M3 3h18v18H3V3zm3 3v6h5V6H6zm8 0v6h4V6h-4zM6 15v3h12v-3H6z",
+"mdi:lightbulb":"M9 21h6v-2H9v2zm3-20a7 7 0 00-4 12.75V16h8v-2.25A7 7 0 0012 1z",
+"mdi:curtains":"M2 3h20v2h-1v16h-8V5h-2v16H3V5H2V3zm3 2v14h4V5H5zm10 0v14h4V5h-4z",
+"mdi:fan":"M12 9c-6-4-3-9 1-8 4 1 2 6-1 8zm3 3c6-4 10 0 7 4-3 4-7-1-7-4zm-5 3c-1 7-7 7-8 2-1-5 5-6 8-2zm2-5a2 2 0 100 4 2 2 0 000-4z",
+"mdi:remote":"M8 2h8a2 2 0 012 2v16a2 2 0 01-2 2H8a2 2 0 01-2-2V4a2 2 0 012-2zm4 2a3 3 0 100 6 3 3 0 000-6zM9 13v2h2v-2H9zm4 0v2h2v-2h-2z",
+"mdi:air-conditioner":"M2 4h20v10H2V4zm2 7v1h16v-1H4zm4 6h2v4H8v-4zm6 0h2v4h-2v-4z",
+"mdi:palette":"M12 3a9 9 0 100 18c2 0 3-1 2-3s1-3 3-3h2c4-2 1-12-7-12zM6 10a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm4-4a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm5 2a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z"};
+customElements.define("ha-icon",class extends HTMLElement {connectedCallback(){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","currentColor");svg.style.width="var(--mdc-icon-size,24px)";svg.style.height="var(--mdc-icon-size,24px)";svg.style.display="inline-block";const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[this.getAttribute("icon")]||"M4 4h16v16H4z");svg.append(path);this.append(svg);}});
+customElements.define("ha-menu-button",class extends HTMLElement {connectedCallback(){this.textContent="☰";}});
+const defaultSettings={entities:{},rooms:{},weather:"",temperature:"",warning:"",mesh:"",tts:"",player:""};
+const entities=[
+  {id:"light.example_living",name:"Ceiling light",kind:"light",state:"on",area:"living",device:"Lighting",device_id:"lights",eligible:true,visible:true,excluded:""},
+  {id:"cover.example_curtain",name:"Curtain",kind:"cover",state:"open",area:"living",device:"Curtains",device_id:"curtain",eligible:true,visible:true,excluded:""},
+  {id:"climate.example_living",name:"Air conditioning",kind:"climate",state:"cool",area:"living",device:"Air conditioner",device_id:"ac",eligible:true,visible:true,excluded:""},
+  {id:"button.example_remote",name:"Light remote",kind:"button",state:"unknown",area:"living",device:"Remote",device_id:"remote",eligible:true,visible:false,excluded:""},
+  {id:"fan.example_bedroom",name:"Ceiling fan",kind:"fan",state:"off",area:"bedroom",device:"Fan",device_id:"fan",eligible:true,visible:true,excluded:""},
+  {id:"light.example_bedroom",name:"Bedside light",kind:"light",state:"off",area:"bedroom",device:"Bedside",device_id:"bedside",eligible:true,visible:true,excluded:""},
+  {id:"scene.example_goodnight",name:"Goodnight",kind:"scene",state:"unknown",area:"__unassigned__",device:"",device_id:"",eligible:true,visible:true,excluded:""}
+];
+const areas={living:"Living room",bedroom:"Bedroom",__unassigned__:"Unassigned"};
+const context_options={weather:[{id:"weather.example",name:"Example weather"}],temperature:[{id:"sensor.example_temperature",name:"Temperature"}],warning:[{id:"sensor.example_warning",name:"Warnings"}],mesh:[{id:"sensor.example_mesh",name:"Mesh"}],tts:[{id:"tts.example",name:"Example TTS"}],player:[{id:"media_player.example_panel",name:"FACET speaker"}]};
+const panels=[{entry_id:"fixture-panel-1",title:"FACET panel · Example",name:"example-panel",protocol:2},{entry_id:"fixture-panel-2",title:"FACET panel · Guest",name:"guest-panel",protocol:2}];
+let active=panels[0], settings=structuredClone(defaultSettings);
+function catalog(s){const map={};for(const e of entities){const p=s.entities[e.id]||{};if(p.show===false||(!e.visible&&p.show!==true))continue;const a=p.room||e.area;if(s.rooms[a]?.show===false)continue;(map[a]??=[]).push({...e,name:p.alias||e.name});}return Object.entries(map).map(([id,devices])=>({id,name:s.rooms[id]?.alias||areas[id],devices}));}
+function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,catalog:catalog(settings),notice_supported:true};}
+window.demoCalls=[];
+window.demoHass={user:{is_admin:true},locale:{language:"en"},callWS:async m=>{
+  window.demoCalls.push(structuredClone(m));
+  const method=m.type.split("/")[1];
+  if(method==="panels")return panels;
+  active=panels.find(p=>p.entry_id===m.panel)||active;
+  if(method==="describe")return describe();
+  if(method==="preview")return catalog(m.settings);
+  if(method==="save"){settings=structuredClone(m.settings);return describe();}
+  if(method==="notice")return {sent:true};
+  if(method==="sync")return {queued:true};
+  throw Error("Unknown fixture method");
+}};
+</script><script type="module">
+import "../custom_components/facet_panel/frontend/panel.js";
+document.querySelector("facet-manager-panel").hass=window.demoHass;
+</script></body></html>

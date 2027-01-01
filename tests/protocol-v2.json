@@ -1,0 +1,76 @@
+{
+  "description": "Synthetic non-actuating shared fixture",
+  "catalog": [
+    {
+      "id": "demo",
+      "name": "示例客厅",
+      "devices": [
+        {
+          "id": "light.sample",
+          "name": "示例灯",
+          "state": "on",
+          "kind": "light",
+          "features": 0,
+          "position": null,
+          "tilt": null,
+          "temperature": null,
+          "min": null,
+          "max": null,
+          "step": null,
+          "brightness": 50,
+          "percentage": null,
+          "volume": null,
+          "fan_mode": "",
+          "modes": [],
+          "fans": [],
+          "favorite": false
+        }
+      ]
+    },
+    {
+      "id": "__unassigned__",
+      "name": "未分区",
+      "devices": [
+        {
+          "id": "scene.goodnight",
+          "name": "晚安",
+          "state": "unknown",
+          "kind": "scene",
+          "features": 0,
+          "position": null,
+          "tilt": null,
+          "temperature": null,
+          "min": null,
+          "max": null,
+          "step": null,
+          "brightness": null,
+          "percentage": null,
+          "volume": null,
+          "fan_mode": "",
+          "modes": [],
+          "fans": [],
+          "favorite": false
+        }
+      ]
+    }
+  ],
+  "begin": {
+    "token": "fixture-v2-01",
+    "chunks": 2
+  },
+  "chunks": [
+    {
+      "token": "fixture-v2-01",
+      "index": 0,
+      "payload": "{\"id\":\"demo\",\"name\":\"示例客厅\",\"devices\":[{\"id\":\"light.sample\",\"name\":\"示例灯\",\"state\":\"on\",\"kind\":\"light\",\"features\":0,\"position\":null,\"tilt\":null,\"temperature\":null,\"min\":null,\"max\":null,\"step\":null,\"brightness\":50,\"percentage\":null,\"volume\":null,\"fan_mode\":\"\",\"modes\":[],\"fans\":[],\"favorite\":false}]}"
+    },
+    {
+      "token": "fixture-v2-01",
+      "index": 1,
+      "payload": "{\"id\":\"__unassigned__\",\"name\":\"未分区\",\"devices\":[{\"id\":\"scene.goodnight\",\"name\":\"晚安\",\"state\":\"unknown\",\"kind\":\"scene\",\"features\":0,\"position\":null,\"tilt\":null,\"temperature\":null,\"min\":null,\"max\":null,\"step\":null,\"brightness\":null,\"percentage\":null,\"volume\":null,\"fan_mode\":\"\",\"modes\":[],\"fans\":[],\"favorite\":false}]}"
+    }
+  ],
+  "finish": {
+    "token": "fixture-v2-01"
+  }
+}

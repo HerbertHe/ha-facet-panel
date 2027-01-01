@@ -1,0 +1,12 @@
+{
+    "domain": "facet_panel",
+    "name": "FACET Manager",
+    "codeowners": ["@HerbertHe"],
+    "config_flow": true,
+    "dependencies": ["esphome", "frontend", "panel_custom"],
+    "documentation": "https://github.com/HerbertHe/ha-facet-panel",
+    "iot_class": "local_push",
+    "issue_tracker": "https://github.com/HerbertHe/ha-facet-panel/issues",
+    "requirements": [],
+    "version": "0.1.0"
+}
