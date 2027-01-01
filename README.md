@@ -55,6 +55,8 @@ data:
 
 The text is limited to 500 Unicode characters. New firmware adds it to the bounded notification list and does not interrupt gestures. With an explicitly selected TTS entity and the panel's own media player, tapping its speaker control reads a previously delivered notice. Requests are scoped to the same ESPHome device, limited to the recent 20 delivered messages, and rate limited. Select an optional language (e.g. zh-CN); automatic mode uses Mandarin for Chinese-script Google Translate notices, otherwise the engine default. The panel's correlated response indicates only HA service acceptance, never confirmed physical playback. Voice is usable only with an available engine and a panel-owned media player supporting media announcements. On legacy firmware, notices use the old immediate display; tap-to-read requires v2 firmware.
 
+For Microsoft Edge TTS, use the modern integration with a native `tts.*` entity: after downloading from HACS, add and configure the Edge TTS integration in HA. A new engine can have state `unknown` before its first use; it is selectable and ready when its panel-owned announcement player is available. Reopen the Environment & voice tab to refresh sources without losing unsaved settings. Legacy YAML-only providers are not supported.
+
 HA service acceptance is not evidence of physical execution. Use state-triggered HA automations when an actual observed device result is available. The firmware displays command acceptance, observed completion, unknown timeout or failure separately; infrared and RF commands can only report sent/accepted unless a separate feedback sensor exists.
 
 ## Development

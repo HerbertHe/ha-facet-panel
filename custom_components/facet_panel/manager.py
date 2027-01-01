@@ -167,7 +167,9 @@ class PanelManager:
         tts, player = by_id.get(s["tts"]), by_id.get(s["player"])
         if not tts or not player or tts.disabled or player.disabled:
             return False
-        if tts.domain != "tts" or tts.state == "unavailable":
+        # HA TextToSpeechEntity state is its last-spoken timestamp, or
+        # "unknown" before first use; the latter is valid (e.g. new Edge TTS).
+        if not context_eligible(tts, "tts") or tts.state in ("unavailable", ""):
             return False
         if (player.domain != "media_player" or player.device_id not in device_ids
                 or player.state in ("unavailable", "unknown", "")):
@@ -343,7 +345,7 @@ class PanelManager:
         entity_id = event.data.get("entity_id", "")
         domain = entity_id.split(".", 1)[0]
         bindings = self.settings
-        if (domain in SUPPORTED_DOMAINS or domain in ("weather", "button", "automation")
+        if (domain in SUPPORTED_DOMAINS or domain in ("weather", "button", "automation", "tts")
                 or entity_id in (bindings["indoor_temperature"], bindings["indoor_humidity"], bindings["indoor_co2"], bindings["tts"], bindings["player"])
                 or (domain in ("sensor", "binary_sensor") and ("qweather_pro" in entity_id or "active_gatt_proxy" in entity_id))):
             self.schedule()

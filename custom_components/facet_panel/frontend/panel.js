@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 const words = {
-  en: {title:"智控面板", panel:"Panel", sub:"Choose exactly what appears on each panel.", rooms:"Rooms & devices", context:"Environment & voice", save:"Save & sync", sync:"Sync now", preview:"Preview", online:"Online", offline:"Unavailable", actions:"HA action permission", allowed:"Allowed", blocked:"Not allowed", search:"Search by room, device or entity", filter:"Show eligible only", order:"Order", alias:"Display name", area:"Room override", automatic:"Automatic", visible:"Visible", favorite:"Favorite", default:"Default", show:"Show", hide:"Hide", device:"No device", room:"Room", entries:"Entities", previewTitle:"480 × 320 catalog preview", previewHint:"Layout illustration; the firmware renders your actual controls.", notice:"Send notice", noticeDesc:"Text only. The panel plays voice only when its speaker control is tapped.", noticePlaceholder:"Task complete…", send:"Send", configId:"Config entry ID", status:"Status", actionsHint:"Enable Allow the device to perform Home Assistant actions in the ESPHome integration if disabled.", weather:"Outdoor weather", temperature:"High/low supplemental source", warning:"Weather warnings", mesh:"Mesh status", automaticEnvironment:"Automatic outdoor & mesh", autoEnvironmentHelp:"Outdoor weather, humidity, warnings and daily forecast automatically use QWeather Pro only. Xiaomi BLE Mesh status is detected automatically.", indoorSensors:"Indoor sensors (optional)", indoor_temperature:"Indoor temperature", indoor_humidity:"Indoor humidity", indoor_co2:"Indoor CO₂", indoorHelp:"Select only indoor measurement entities. Unconfigured or unavailable values are shown as unavailable.", automaticSource:"Automatic", activeSource:"Current source", noSource:"No matching entity detected", afterSave:"Applies after saving", offSource:"Disabled", tts:"Optional TTS engine", player:"Panel media player", ttsLanguage:"Speech language", ttsAuto:"Automatic (Chinese for Google Translate Chinese text)", ttsReady:"Voice ready", ttsUnavailable:"Voice not configured or unavailable", optional:"None / automatic", noPanels:"Add a FACET panel via Settings → Devices & services → Add integration → 智控面板.", noEntities:"No entities match.", saving:"Saving…", saved:"Saved; catalog sync queued.", syncQueued:"Sync queued.", sent:"Notice sent to the panel.", unsaved:"Unsaved changes", switchPanel:"Discard unsaved changes and switch panel?", lastSync:"Last checked", none:"Not yet", v1:"Legacy protocol (disable legacy YAML before using Manager)", v2:"Protocol v2 · complete snapshots", technical:"Technical areas and unassigned controls are hidden by default. Remote buttons are opt-in.", excluded:{invalid:"Invalid", panel_device:"Panel itself", diagnostic_or_hidden:"Diagnostic / hidden", unsupported:"Unsupported", label_hidden:"facet_hide label", sensitive:"Sensitive control"}, onlyControl:"The manager curates the display; it is not an access-control boundary for already paired ESPHome devices.", voiceHelp:"Voice is opt-in and available only via a media player on this FACET device. Both bindings are required; legacy firmware does not issue a read request.", refresh:"Refresh", edit:"Configure", current:"Current catalog", autoNote:"Default applies room, category and remote-button rules.", invalid:"Cannot load FACET Manager"},
-  zh: {title:"智控面板", panel:"智控面板", sub:"为每块面板独立配置真正需要的设备。", rooms:"房间与设备", context:"环境与通知", save:"保存并同步", sync:"立即同步", preview:"预览", online:"在线", offline:"不可用", actions:"HA 操控权限", allowed:"已允许", blocked:"未允许", search:"搜索房间、设备或实体", filter:"仅显示可用实体", order:"顺序", alias:"显示名称", area:"覆盖房间", automatic:"自动", visible:"显示", favorite:"收藏", default:"默认", show:"显示", hide:"隐藏", device:"未关联设备", room:"房间", entries:"实体", previewTitle:"480 × 320 面板目录预览", previewHint:"此处为布局示意，实际控件由固件绘制。", notice:"发送通知", noticeDesc:"仅发送文字，点击面板扬声器后才播报。", noticePlaceholder:"任务已完成…", send:"发送", configId:"配置条目 ID", status:"状态", actionsHint:"如未允许，请前往 ESPHome 集成启用「允许设备执行 Home Assistant 操作」。", weather:"室外天气", temperature:"最高/最低温补充数据", warning:"气象预警", mesh:"组网状态", automaticEnvironment:"室外及组网 · 自动", autoEnvironmentHelp:"室外天气、温湿度、预警和预报仅自动读取和风天气 Pro；米家蓝牙 Mesh 状态自动识别。", indoorSensors:"室内传感器（可选）", indoor_temperature:"室内温度", indoor_humidity:"室内湿度", indoor_co2:"室内 CO₂", indoorHelp:"请选择实际室内传感器，未配置或不可用时不显示虚假数值。", automaticSource:"自动", activeSource:"当前数据源", noSource:"未发现匹配的实体", afterSave:"保存后生效", offSource:"不启用", tts:"可选 TTS 引擎", player:"本面板媒体播放器", ttsLanguage:"播报语言", ttsAuto:"自动（谷歌翻译遇到中文优先普通话）", ttsReady:"语音可用", ttsUnavailable:"语音未配置或不可用", optional:"无 / 自动", noPanels:"通过 设置 → 设备与服务 → 添加集成 → 智控面板（FACET Manager），添加设备。", noEntities:"暂无匹配的实体。", saving:"正在保存…", saved:"已保存，等待同步。", syncQueued:"同步已排队。", sent:"已发送到面板。", unsaved:"有未保存的修改", switchPanel:"丢弃未保存的修改并切换面板？", lastSync:"最近检查", none:"尚未同步", v1:"旧版协议（请先停用原 YAML 同步）", v2:"协议 v2 · 完整快照", technical:"默认隐藏技术区域及未分区控制，遥控按钮需手动启用。", excluded:{invalid:"无效",panel_device:"面板自身",diagnostic_or_hidden:"诊断或隐藏实体",unsupported:"不支持",label_hidden:"facet_hide 标签",sensitive:"敏感操作"}, onlyControl:"本管理器负责配置显示内容，并非 ESPHome 已配对设备的权限隔离层。", voiceHelp:"语音为可选功能，仅可使用本面板的媒体播放器。需同时配置 TTS 和播放器，旧版固件不支持点击播报。",refresh:"刷新",edit:"设置",current:"当前目录",autoNote:"默认按照区域、实体类别及遥控按钮规则过滤。",invalid:"无法加载智控面板"}
+  en: {title:"智控面板", panel:"Panel", sub:"Choose exactly what appears on each panel.", rooms:"Rooms & devices", context:"Environment & voice", save:"Save & sync", sync:"Sync now", preview:"Preview", online:"Online", offline:"Unavailable", actions:"HA action permission", allowed:"Allowed", blocked:"Not allowed", search:"Search by room, device or entity", filter:"Show eligible only", order:"Order", alias:"Display name", area:"Room override", automatic:"Automatic", visible:"Visible", favorite:"Favorite", default:"Default", show:"Show", hide:"Hide", device:"No device", room:"Room", entries:"Entities", previewTitle:"480 × 320 catalog preview", previewHint:"Layout illustration; the firmware renders your actual controls.", notice:"Send notice", noticeDesc:"Text only. The panel plays voice only when its speaker control is tapped.", noticePlaceholder:"Task complete…", send:"Send", configId:"Config entry ID", status:"Status", actionsHint:"Enable Allow the device to perform Home Assistant actions in the ESPHome integration if disabled.", weather:"Outdoor weather", temperature:"High/low supplemental source", warning:"Weather warnings", mesh:"Mesh status", automaticEnvironment:"Automatic outdoor & mesh", autoEnvironmentHelp:"Outdoor weather, humidity, warnings and daily forecast automatically use QWeather Pro only. Xiaomi BLE Mesh status is detected automatically.", indoorSensors:"Indoor sensors (optional)", indoor_temperature:"Indoor temperature", indoor_humidity:"Indoor humidity", indoor_co2:"Indoor CO₂", indoorHelp:"Select only indoor measurement entities. Unconfigured or unavailable values are shown as unavailable.", automaticSource:"Automatic", activeSource:"Current source", noSource:"No matching entity detected", afterSave:"Applies after saving", offSource:"Disabled", tts:"TTS engine", player:"Media player", ttsLanguage:"Speech language", ttsAuto:"Automatic (Chinese for Google Translate Chinese text)", ttsReady:"Voice ready", ttsUnavailable:"Voice not configured or unavailable", optional:"None / automatic", noPanels:"Add a FACET panel via Settings → Devices & services → Add integration → 智控面板.", noEntities:"No entities match.", saving:"Saving…", saved:"Saved; catalog sync queued.", syncQueued:"Sync queued.", sent:"Notice sent to the panel.", unsaved:"Unsaved changes", switchPanel:"Discard unsaved changes and switch panel?", lastSync:"Last checked", none:"Not yet", v1:"Legacy protocol (disable legacy YAML before using Manager)", v2:"Protocol v2 · complete snapshots", technical:"Technical areas and unassigned controls are hidden by default. Remote buttons are opt-in.", excluded:{invalid:"Invalid", panel_device:"Panel itself", diagnostic_or_hidden:"Diagnostic / hidden", unsupported:"Unsupported", label_hidden:"facet_hide label", sensitive:"Sensitive control"}, onlyControl:"The manager curates the display; it is not an access-control boundary for already paired ESPHome devices.",  refresh:"Refresh", edit:"Configure", current:"Current catalog", autoNote:"Default applies room, category and remote-button rules.", invalid:"Cannot load FACET Manager"},
+  zh: {title:"智控面板", panel:"智控面板", sub:"为每块面板独立配置真正需要的设备。", rooms:"房间与设备", context:"环境与通知", save:"保存并同步", sync:"立即同步", preview:"预览", online:"在线", offline:"不可用", actions:"HA 操控权限", allowed:"已允许", blocked:"未允许", search:"搜索房间、设备或实体", filter:"仅显示可用实体", order:"顺序", alias:"显示名称", area:"覆盖房间", automatic:"自动", visible:"显示", favorite:"收藏", default:"默认", show:"显示", hide:"隐藏", device:"未关联设备", room:"房间", entries:"实体", previewTitle:"480 × 320 面板目录预览", previewHint:"此处为布局示意，实际控件由固件绘制。", notice:"发送通知", noticeDesc:"仅发送文字，点击面板扬声器后才播报。", noticePlaceholder:"任务已完成…", send:"发送", configId:"配置条目 ID", status:"状态", actionsHint:"如未允许，请前往 ESPHome 集成启用「允许设备执行 Home Assistant 操作」。", weather:"室外天气", temperature:"最高/最低温补充数据", warning:"气象预警", mesh:"组网状态", automaticEnvironment:"室外及组网 · 自动", autoEnvironmentHelp:"室外天气、温湿度、预警和预报仅自动读取和风天气 Pro；米家蓝牙 Mesh 状态自动识别。", indoorSensors:"室内传感器（可选）", indoor_temperature:"室内温度", indoor_humidity:"室内湿度", indoor_co2:"室内 CO₂", indoorHelp:"请选择实际室内传感器，未配置或不可用时不显示虚假数值。", automaticSource:"自动", activeSource:"当前数据源", noSource:"未发现匹配的实体", afterSave:"保存后生效", offSource:"不启用", tts:"TTS 引擎", player:"媒体播放器", ttsLanguage:"播报语言", ttsAuto:"自动（谷歌翻译遇到中文优先普通话）", ttsReady:"语音可用", ttsUnavailable:"语音未配置或不可用", optional:"无 / 自动", noPanels:"通过 设置 → 设备与服务 → 添加集成 → 智控面板（FACET Manager），添加设备。", noEntities:"暂无匹配的实体。", saving:"正在保存…", saved:"已保存，等待同步。", syncQueued:"同步已排队。", sent:"已发送到面板。", unsaved:"有未保存的修改", switchPanel:"丢弃未保存的修改并切换面板？", lastSync:"最近检查", none:"尚未同步", v1:"旧版协议（请先停用原 YAML 同步）", v2:"协议 v2 · 完整快照", technical:"默认隐藏技术区域及未分区控制，遥控按钮需手动启用。", excluded:{invalid:"无效",panel_device:"面板自身",diagnostic_or_hidden:"诊断或隐藏实体",unsupported:"不支持",label_hidden:"facet_hide 标签",sensitive:"敏感操作"}, onlyControl:"本管理器负责配置显示内容，并非 ESPHome 已配对设备的权限隔离层。", refresh:"刷新",edit:"设置",current:"当前目录",autoNote:"默认按照区域、实体类别及遥控按钮规则过滤。",invalid:"无法加载智控面板"}
 };
 const css = `
 :host{color-scheme:light;display:block;color:var(--primary-text-color,#152034);font:14px var(--paper-font-body1_-_font-family,system-ui,sans-serif);height:100vh;height:100dvh;max-height:100%;min-height:0;overflow:hidden;background:var(--primary-background-color,#eef2f8)}
@@ -74,9 +74,20 @@ function iconFor(kind) {
 
 class FacetManagerPanel extends HTMLElement {
   constructor(){
-    super(); this.attachShadow({mode:"open"});this.tab="rooms";this.panelId="";this.panels=[];this.data=null;this.draft=null;this.preview=[];this.previewRoom="";this.previewPage=0;this.onlyEligible=true;this.search="";this.loading=false;this.dirty=false;this.message="";this.error="";this.noticeText="";this.roots=null;this.loaded=false;
+    super(); this.attachShadow({mode:"open"});this.tab="rooms";this.panelId="";this.panels=[];this.data=null;this.draft=null;this.preview=[];this.previewRoom="";this.previewPage=0;this.onlyEligible=true;this.search="";this.loading=false;this.dirty=false;this.message="";this.error="";this.noticeText="";this.roots=null;this.loaded=false;this.contextRefresh=null;this.contextDirty=false;this.ttsInventory="";
   }
-  set hass(value){const previous=this._hass?.locale?.language||this._hass?.language;this._hass=value;if(value)this.toggleAttribute("data-dark",Boolean(value.themes?.darkMode));if(!this.loaded&&value){this.loaded=true;this.init();}else if(value&&previous!==(value.locale?.language||value.language)&&this.data){this.render();}}
+  set hass(value){
+    const previous=this._hass?.locale?.language||this._hass?.language;
+    this._hass=value;
+    if(value)this.toggleAttribute("data-dark",Boolean(value.themes?.darkMode));
+    const inventory=Object.keys(value?.states||{}).filter(id=>id.startsWith("tts.")).sort().map(id=>id+":"+(value.states[id].state==="unavailable")).join("|");
+    const inventoryChanged=inventory!==this.ttsInventory;this.ttsInventory=inventory;
+    if(!this.loaded&&value){this.loaded=true;this.init();}
+    else if(value&&this.data){
+      if(previous!==(value.locale?.language||value.language))this.render();
+      if(inventoryChanged&&this.tab==="context")this.refreshContext();
+    }
+  }
   set narrow(value){this._narrow=Boolean(value);this.toggleAttribute("data-narrow",this._narrow);if(this.nativeShell)this.nativeShell.narrow=this._narrow;}
   get t(){return (this._hass?.locale?.language||this._hass?.language||"en").startsWith("zh")?words.zh:words.en;}
   async call(type, params={}){return this._hass.callWS({type:"facet_panel/"+type,...params});}
@@ -95,6 +106,33 @@ class FacetManagerPanel extends HTMLElement {
       const result=await this.call("describe",{panel});
       this.panelId=panel;this.apply(result);
     }catch(err){this.error=err.message;}finally{this.loading=false;this.render();}
+  }
+  async refreshContext(){
+    if(!this.panelId||this.loading)return;
+    if(this.contextRefresh){this.contextDirty=true;return;}
+    const panel=this.panelId, current=this.data;
+    const request=this.call("describe",{panel});
+    this.contextRefresh=request;
+    try{
+      const result=await request;
+      if(this.panelId!==panel||this.data!==current||this.loading)return;
+      // Refresh available sources without replacing draft or catalog edits.
+      const keys=["context_options","context_sources","notice_tts_ready"];
+      let changed=false;
+      for(const k of keys){
+        if(JSON.stringify(this.data[k])!==JSON.stringify(result[k])){
+          this.data[k]=result[k];changed=true;
+        }
+      }
+      if(changed&&this.tab==="context")this.render();
+    }catch(err){
+      // The manual Refresh action still reports transport errors; retain
+      // the last successful options during a transient disconnected state.
+      console.debug("FACET context refresh unavailable");
+    }finally{
+      if(this.contextRefresh===request)this.contextRefresh=null;
+      if(this.contextDirty){this.contextDirty=false;this.refreshContext();}
+    }
   }
   apply(result){
     this.data=result;this.draft=structuredClone(result.settings);
@@ -161,7 +199,7 @@ class FacetManagerPanel extends HTMLElement {
       element("div",{class:"box summary-card"},element("div",{class:"summary-label",text:t.actions}),element("div",{class:"summary-body"},element("span",{class:"tag "+(d.allow_actions?"good":"warn"),text:d.allow_actions?t.allowed:t.blocked})),element("div",{class:"summary-meta",text:t.lastSync+": "+(d.last_sync?new Date(d.last_sync*1000).toLocaleString(this._hass?.locale?.language||undefined):t.none)}))));
     if(!d.allow_actions)main.append(element("div",{class:"alert",text:t.actionsHint}));
     if(d.error)main.append(element("div",{class:"alert",text:d.error}));
-    main.append(element("nav",{class:"tabbar"},...["rooms","context"].map(tab=>element("button",{class:this.tab===tab?"active":"",onclick:()=>{this.tab=tab;this.render();},text:t[tab]}))));
+    main.append(element("nav",{class:"tabbar"},...["rooms","context"].map(tab=>element("button",{class:this.tab===tab?"active":"",onclick:()=>{this.tab=tab;this.render();if(tab==="context")this.refreshContext();},text:t[tab]}))));
     if(this.tab==="rooms")this.renderRooms(main);else this.renderContext(main);
     if(this.loading) for(const control of main.querySelectorAll("input,select,textarea,button")) control.disabled=true;
   }
@@ -234,25 +272,9 @@ class FacetManagerPanel extends HTMLElement {
     const status=v=>t===words.zh?({connected:"已连接",disconnected:"未连接",unknown:"未知",unavailable:"不可用",on:"开启",off:"关闭",idle:"空闲"})[v]||v:v;
     const fields=keys=>keys.map(k=>{
       const options=d.context_options[k]||[];
-      const context=k.startsWith("indoor_");
-      const source=element("small",{class:"source-hint"});
-      const updateSource=()=>{
-        if(!context)return;
-        const selected=this.draft[k]||"";
-        const item=options.find(e=>e.id===selected);
-        const active=d.context_sources?.[k];
-        if(selected!==(d.settings[k]||"")){
-          source.textContent=(item?item.name+(item.state?" · "+status(item.state):"")+" · ":"")+t.afterSave;
-          source.title=item?.id||"";
-        }else{
-          source.textContent=active?t.activeSource+": "+active.name+(active.state?" · "+status(active.state):""):t.offSource;
-          source.title=active?.id||"";
-        }
-      };
-      const control=selectValue([["",t.offSource],...options.map(e=>[e.id,e.name+(e.state?" · "+status(e.state):"")])],this.draft[k]||"",v=>{this.draft[k]=v;this.changed();updateSource();});
-      const field=inputField(t[k],control);
-      if(context){updateSource();field.append(source);}
-      return field;
+      const label=e=>e.name+(!e.state||(k==="tts"&&e.state!=="unavailable")?"":" · "+status(e.state));
+      const control=selectValue([["",t.offSource],...options.map(e=>[e.id,label(e)])],this.draft[k]||"",v=>{this.draft[k]=v;this.changed();});
+      return inputField(t[k],control);
     });
     const autoRows=["weather","temperature","warning","mesh"].map(k=>{
       const source=d.context_sources?.[k];
@@ -266,7 +288,7 @@ class FacetManagerPanel extends HTMLElement {
       element("div",{class:"context-stack"},
         element("section",{class:"box"},element("h3",{text:t.automaticEnvironment}),element("p",{class:"muted hint",text:t.autoEnvironmentHelp}),...autoRows),
         element("section",{class:"box"},element("h3",{text:t.indoorSensors}),element("p",{class:"muted hint",text:t.indoorHelp}),...fields(["indoor_temperature","indoor_humidity","indoor_co2"]))),
-      element("section",{class:"box"},element("h3",{text:t.notice}),element("div",{},element("span",{class:"tag "+(d.notice_tts_ready?"good":"warn"),text:d.notice_tts_ready?t.ttsReady:t.ttsUnavailable})),element("p",{class:"muted hint",text:t.voiceHelp}),...fields(["tts","player"]),inputField(t.ttsLanguage,language),element("p",{class:"muted hint",text:t.noticeDesc}),notice,element("button",{disabled:this.loading,onclick:()=>this.perform("notice",{message:this.noticeText},t.sent),text:t.send}))));
+      element("section",{class:"box"},element("h3",{text:t.notice}),element("div",{},element("span",{class:"tag "+(d.notice_tts_ready?"good":"warn"),text:d.notice_tts_ready?t.ttsReady:t.ttsUnavailable})),...fields(["tts","player"]),inputField(t.ttsLanguage,language),element("p",{class:"muted hint",text:t.noticeDesc}),notice,element("button",{disabled:this.loading,onclick:()=>this.perform("notice",{message:this.noticeText},t.sent),text:t.send}))));
   }
 }
 if(!customElements.get("facet-manager-panel"))customElements.define("facet-manager-panel",FacetManagerPanel);

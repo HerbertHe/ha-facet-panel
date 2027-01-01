@@ -176,6 +176,33 @@ class ManagerTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.services.calls[-1][2],{"request_id":"boot-b_1","success":False})
         self.assertFalse(self.manager.reading)
 
+    async def test_new_edge_tts_unknown_is_selectable_and_can_speak(self):
+        pending=self.prepare_voice()
+        edge=self.rows[-2]
+        edge.entity_id="tts.edge_tts_service_edge_tts"
+        edge.name="Edge TTS"
+        edge.integration="edge_tts"
+        edge.state="unknown"
+        self.entry.options["tts"]=edge.entity_id
+        self.entry.title="Example panel"
+        options=self.manager.describe()["context_options"]["tts"]
+        self.assertEqual(options,[{"id":edge.entity_id,"name":"Edge TTS","state":"unknown"}])
+        self.assertTrue(self.manager.notice_tts_ready())
+        await self.manager.send_notice("测试通知")
+        self.manager._notice_read(NS(data={"device_id":"device-id","panel":"example-panel",
+            "message":"测试通知","request_id":"edge-first"}))
+        self.assertEqual(len(pending),1)
+        await pending.pop()
+        self.assertEqual(self.services.calls[-2],("tts","speak",{"entity_id":edge.entity_id,
+            "media_player_entity_id":"media_player.example","message":"测试通知","cache":False}))
+        self.assertEqual(self.services.calls[-1][2],{"request_id":"edge-first","success":True})
+        edge.state="unavailable"
+        self.assertFalse(self.manager.notice_tts_ready())
+        edge.state="unknown"
+        edge.disabled=True
+        self.assertFalse(self.manager.notice_tts_ready())
+        self.assertEqual(self.manager.describe()["context_options"]["tts"],[])
+
     async def test_notice_player_requires_announcement_and_ownership(self):
         self.prepare_voice()
         self.rows[-1].attrs["supported_features"]=512

@@ -77,12 +77,18 @@ let active=panels[0], settings=structuredClone(defaultSettings);
 function catalog(s){const map={};for(const e of entities){const p=s.entities[e.id]||{};if(p.show===false||(!e.visible&&p.show!==true))continue;const a=p.room||e.area;if(s.rooms[a]?.show===false)continue;(map[a]??=[]).push({...e,name:p.alias||e.name});}return Object.entries(map).map(([id,devices])=>({id,name:s.rooms[id]?.alias||areas[id],devices}));}
 function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,context_sources:contextSources(),catalog:catalog(settings),notice_supported:true,notice_tts_ready:Boolean(settings.tts&&settings.player)};}
 window.demoCalls=[];
-window.demoHass={user:{is_admin:true},locale:{language:demoLang},themes:{darkMode:demoDark},callWS:async m=>{
+window.demoAddEdge=()=>{
+  const id="tts.edge_tts_service_edge_tts";
+  context_options.tts.push({id,name:"Edge TTS",state:"unknown"});
+  window.demoHass={...window.demoHass,states:{...(window.demoHass.states||{}),[id]:{state:"unknown"}}};
+  document.querySelector("facet-manager-panel").hass=window.demoHass;
+};
+window.demoHass={states:{},user:{is_admin:true},locale:{language:demoLang},themes:{darkMode:demoDark},callWS:async m=>{
   window.demoCalls.push(structuredClone(m));
   const method=m.type.split("/")[1];
   if(method==="panels")return panels;
   active=panels.find(p=>p.entry_id===m.panel)||active;
-  if(method==="describe")return describe();
+  if(method==="describe")return structuredClone(describe());
   if(method==="preview")return catalog(m.settings);
   if(method==="save"){settings=structuredClone(m.settings);return describe();}
   if(method==="notice")return {sent:true};

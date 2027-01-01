@@ -72,6 +72,16 @@ const assert = require("node:assert/strict");
     assert(contextOptions.flat().includes("sensor.example_inside_temperature"));
     assert(!contextOptions.flat().some(x=>x.includes("weather.")||x.includes("active_gatt_proxy")));
     await page.locator("facet-manager-panel .context-grid select").first().selectOption("sensor.example_inside_temperature");
+    // Newly configured modern provider appears without reload or lost draft.
+    await page.evaluate(()=>window.demoAddEdge());
+    const tts=page.locator("facet-manager-panel .context-grid select").nth(3);
+    await tts.locator('option[value="tts.edge_tts_service_edge_tts"]').waitFor({state:"attached"});
+    assert.equal(await tts.locator('option[value="tts.edge_tts_service_edge_tts"]').textContent(),"Edge TTS");
+    assert.equal(await page.locator("facet-manager-panel .context-grid select").first().inputValue(),"sensor.example_inside_temperature");
+    assert.equal(await page.locator("facet-manager-panel .context-grid .source-hint").count(),4); // only automatic source states
+    assert.equal(await page.getByText("语音为可选功能",{exact:false}).count(),0);
+    await tts.selectOption("tts.edge_tts_service_edge_tts");
+    assert.equal(await tts.inputValue(),"tts.edge_tts_service_edge_tts");
     if(process.env.FACET_SCREENSHOT_MOBILE)await page.screenshot({path:process.env.FACET_SCREENSHOT_MOBILE,fullPage:false});
     previewUrl.searchParams.set("dark","1");
     previewUrl.searchParams.set("native","1");
