@@ -1,4 +1,4 @@
-# FACET Manager
+# 智控面板 (FACET Manager)
 
 [简体中文](README.zh-CN.md) · [FACET Panel firmware](https://github.com/HerbertHe/facet-panel)
 
@@ -6,14 +6,14 @@ A local Home Assistant custom integration for the FACET Panel firmware (JC3248W5
 
 ![FACET Manager desktop example](docs/manager-desktop.png)
 
-*Illustrative preview rendered by the actual Manager frontend with fictional entities. The touchscreen preview is a layout illustration, not a hardware screenshot.*
+*Illustrative preview rendered by the actual Manager frontend with fictional entities and a simulated HA sidebar. The touchscreen preview is a layout illustration, not a hardware screenshot.*
 
 ## What it does
 
 - Select an existing paired ESPHome FACET device using its real config-entry ID. No additional Docker service, external database or HA long-lived access token.
 - Organize the catalog using HA's area, device and entity registries; show or hide rooms and controls, set display aliases, override room placement, reorder, and set favorites per panel.
 - Hide diagnostic/configuration entities, unsupported domains, sensitive controls, the panel's own entities, and technical areas by default. HAIR buttons are opt-in and grouped by device in the **Manager**; the firmware still displays a flat list within each room.
-- Retain the firmware's weather, QWeather Pro warning and mesh context. Optional explicit sensor bindings are available.
+- Automatically discover QWeather Pro for outdoor weather, warnings and forecasts, and the Xiaomi BLE Mesh active GATT proxy for read-only mesh status. Only indoor temperature, humidity and CO₂ sensor bindings are configurable; unavailable sources remain unknown.
 - Debounce state changes, avoid sending identical catalog/context snapshots and keep the firmware's previous complete v2 catalog if any chunk is missing.
 - Send text notices from the Manager or HA automation. Voice playback is optional, only on explicit speaker tap with a configured TTS engine and a media player belonging to this panel. No automatic voice or media playback.
 
@@ -33,10 +33,14 @@ This is an early 0.1.x development release, not a 1.0 hardware acceptance claim.
 1. Pair the panel in **Settings → Devices & services → ESPHome**, and confirm the real device is online. Enable **Allow the device to perform Home Assistant actions** if you want panel control to work.
 2. **Disable/remove the legacy FACET room-sync automation** from the firmware's companion YAML package before enabling FACET Manager. Leave unrelated HA configuration intact. There must be one catalog producer per panel. Manager refuses to sync when it detects the original active automation ID `facet_panel_area_catalog`.
 3. In HACS add `HerbertHe/ha-facet-panel` as a custom repository, category **Integration**; download and restart HA. Alternatively copy `custom_components/facet_panel` into the HA config directory's `custom_components` and restart.
-4. In **Settings → Devices & services → Add integration**, search for **FACET Manager** and select the real paired ESPHome panel. Repeat for each panel.
-5. Open **FACET** from the sidebar (administrators only). Configure rooms, entities, aliases, favorites, weather, and optional voice. Use **Preview** before **Save & sync**.
+4. In **Settings → Devices & services → Add integration**, search for **智控面板** and select the real paired ESPHome panel. Repeat for each panel.
+5. Open **智控面板** from the sidebar (administrators only). Configure rooms, entities, aliases, favorites, optional indoor sensors and voice. Use **Preview** before **Save & sync**.
 
 The catalog is configuration/UX, not an independent permission boundary for already paired ESPHome devices. HA's native device action permission still applies. Controls excluded from the catalog cannot be restored by a simple preference; for example, diagnostic and known sensitive controls remain excluded.
+
+## Environmental context
+
+Only QWeather Pro supplies outdoor weather and warnings. Daily high/low use today’s daily forecast (cached up to ten minutes), with a matching QWeather Pro real-time sensor’s high/low as fallback where available. No other weather integration is used when QWeather Pro is missing. Mesh status is detected automatically from the Xiaomi BLE Mesh integration. Legacy manually configured outdoor/mesh sources are ignored. Indoor sensors are optional and must expose the appropriate temperature (°C/°F/K), humidity (%) or carbon dioxide (ppm) device class and unit. Unknown or unavailable values stay missing.
 
 ## Notices and task feedback
 

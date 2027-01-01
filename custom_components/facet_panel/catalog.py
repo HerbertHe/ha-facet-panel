@@ -113,7 +113,91 @@ def row_data(row: Row, prefs: dict[str, Any]) -> dict[str, Any]:
 
 def default_settings() -> dict[str, Any]:
     return {"entities": {}, "rooms": {}, "weather": "", "temperature": "",
-            "warning": "", "mesh": "", "tts": "", "player": "", "tts_language": ""}
+            "warning": "", "mesh": "", "indoor_temperature": "", "indoor_humidity": "", "indoor_co2": "",
+            "tts": "", "player": "", "tts_language": ""}
+
+
+def context_eligible(row: Row, key: str, panel_device_ids: set[str] | None = None) -> bool:
+    """Validate only indoor sensors and approved automatic outdoor sources."""
+    if row.disabled:
+        return False
+    qweather = row.integration == "qweather_pro"
+    if key == "weather":
+        return qweather and row.domain == "weather"
+    if key == "temperature":
+        return qweather and row.domain == "sensor" and (
+            number(row.attrs.get("max_temp")) is not None
+            or number(row.attrs.get("min_temp")) is not None
+            or "real_time_temperature" in row.entity_id
+        )
+    if key == "warning":
+        return qweather and row.domain == "sensor" and "weather_warnings" in row.entity_id
+    if key == "mesh":
+        return row.integration == "esphome_xiaomi_mesh" and row.domain in ("sensor", "binary_sensor", "switch") and (
+            "active_gatt_proxy" in row.entity_id
+            or ("mesh_device_count" in row.attrs and "gatt_sessions_count" in row.attrs)
+        )
+    indoor = {"indoor_temperature": ("temperature", {"°C", "°F", "K"}),
+              "indoor_humidity": ("humidity", {"%"}),
+              "indoor_co2": ("carbon_dioxide", {"ppm"})}
+    if key in indoor:
+        device_class, units = indoor[key]
+        return (row.domain == "sensor" and not qweather and row.attrs.get("device_class") == device_class
+                and row.attrs.get("unit_of_measurement") in units)
+    if key == "tts":
+        return row.domain == "tts"
+    if key == "player":
+        return row.domain == "media_player" and row.device_id in (panel_device_ids or set())
+    return False
+
+
+def select_context_sources(rows: list[Row], settings: dict[str, Any], location_name: str = "") -> dict[str, Row | None]:
+    """Exclusively auto-select QWeather Pro and the matching associated location."""
+    by_id = {r.entity_id: r for r in rows}
+    def choose(key, predicate=lambda r: True, preferred=None):
+        candidates = sorted((r for r in rows if context_eligible(r, key) and predicate(r)),
+                            key=lambda r: (r.state == "unavailable", r.entity_id))
+        if preferred:
+            best = next((r for r in candidates if preferred(r)), None)
+            if best is not None:
+                return best
+        return candidates[0] if candidates else None
+    location = location_name.strip().casefold()
+    weather = choose("weather", preferred=lambda r: bool(location and
+        text(r.attrs.get("city")).strip().casefold() == location))
+    stem = weather.entity_id.split(".", 1)[1].removesuffix("_weather") if weather else ""
+    def same_weather(row):
+        return bool(weather and ((weather.device_id and row.device_id == weather.device_id)
+                                 or (stem and stem in row.entity_id)))
+    result = {"weather": weather, "temperature": choose("temperature", same_weather),
+              "warning": choose("warning", same_weather), "mesh": choose("mesh")}
+    for key in ("indoor_temperature", "indoor_humidity", "indoor_co2"):
+        row = by_id.get(settings.get(key))
+        result[key] = row if row and context_eligible(row, key) else None
+    return result
+
+
+def indoor_value(row: Row | None, key: str) -> float | None:
+    """Return current indoor measurement in Celsius, percent or ppm."""
+    if row is None or row.state in ("unknown", "unavailable", ""):
+        return None
+    try:
+        value = number(float(row.state))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if value is None:
+        return None
+    unit = row.attrs.get("unit_of_measurement")
+    if key == "indoor_temperature":
+        if unit == "°F":
+            value = (value - 32) * 5 / 9
+        elif unit == "K":
+            value -= 273.15
+    elif key == "indoor_humidity" and not 0 <= value <= 100:
+        return None
+    elif key == "indoor_co2" and value < 0:
+        return None
+    return round(value, 2)
 
 
 def validate_settings(value: dict, rows: list[Row], area_names: dict[str, str],
@@ -176,18 +260,18 @@ def validate_settings(value: dict, rows: list[Row], area_names: dict[str, str],
                 raise ValueError("Invalid order")
             p["order"] = prefs["order"]
         result["rooms"][key] = p
-    domains = {"weather": "weather", "temperature": "sensor", "warning": "sensor",
-               "mesh": ("sensor", "binary_sensor"), "tts": "tts", "player": "media_player"}
-    for key, domain in domains.items():
+    # Legacy manual outdoor bindings are accepted but deliberately ignored.
+    # A weather context always comes from QWeather Pro, never an arbitrary mapping.
+    for key in ("indoor_temperature", "indoor_humidity", "indoor_co2", "tts", "player"):
         entity_id = value.get(key, "")
         if not isinstance(entity_id, str):
             raise ValueError("Invalid context binding")
         if entity_id:
             row = by_id.get(entity_id)
-            if row is None or row.domain not in ((domain,) if isinstance(domain, str) else domain) or row.disabled:
+            if row is None or not context_eligible(row, key, panel_device_ids):
+                if key == "player":
+                    raise ValueError("Voice playback must use a media player on this panel")
                 raise ValueError(f"Invalid {key} binding")
-            if key == "player" and row.device_id not in panel_device_ids:
-                raise ValueError("Voice playback must use a media player on this panel")
         result[key] = entity_id
     language = value.get("tts_language", "")
     if not isinstance(language, str) or (language and not re.fullmatch(r"[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8}){0,3}", language)):
@@ -269,32 +353,33 @@ def make_chunks(catalog: list[dict]) -> list[str]:
     return chunks
 
 
-def build_context(rows: list[Row], settings: dict[str, Any]) -> dict:
-    """Compatible with the existing FACET weather, warning and mesh context."""
-    by_id = {r.entity_id: r for r in rows}
-
-    def choose(key, predicate, preferred=None):
-        if settings.get(key):
-            return by_id.get(settings[key])
-        candidates = sorted([r for r in rows if not r.disabled and predicate(r)], key=lambda r: r.entity_id)
-        if preferred:
-            return next((r for r in candidates if preferred(r)), candidates[0] if candidates else None)
-        return candidates[0] if candidates else None
-
-    weather = choose("weather", lambda r: r.domain == "weather", lambda r: "qweather_pro" in r.entity_id)
-    stem = weather.entity_id.split(".")[1].replace("_weather", "") if weather else ""
-    temp = choose("temperature", lambda r: r.domain == "sensor" and "qweather_pro" in r.entity_id and "real_time_temperature" in r.entity_id,
-                  lambda r: bool(stem and stem in r.entity_id))
-    warning = choose("warning", lambda r: r.domain == "sensor" and "qweather_pro" in r.entity_id and "weather_warnings" in r.entity_id,
-                     lambda r: bool(stem and stem in r.entity_id))
-    mesh = choose("mesh", lambda r: r.integration == "esphome_xiaomi_mesh" and "active_gatt_proxy" in r.entity_id)
-    w = weather.attrs if weather else {}
-    t = temp.attrs if temp else {}
-    a = warning.attrs if warning else {}
-    m = mesh.attrs if mesh else {}
+def build_context(rows: list[Row], settings: dict[str, Any], forecast: dict | None = None,
+                  sources: dict[str, Row | None] | None = None) -> dict:
+    """Compatible context; prefer selected weather entity's real daily forecast."""
+    if sources is None:
+        sources = select_context_sources(rows, settings)
+    weather, temp, warning, mesh = (sources[key] for key in ("weather", "temperature", "warning", "mesh"))
+    w = weather.attrs if weather and weather.state not in ("unknown", "unavailable") else {}
+    t = temp.attrs if temp and temp.state != "unavailable" else {}
+    # Avoid mixing Celsius/Fahrenheit from a supplemental sensor. An explicit
+    # missing/unsupported source remains unavailable rather than guessed.
+    if w.get("temperature_unit") and t.get("unit_of_measurement") and w["temperature_unit"] != t["unit_of_measurement"]:
+        t = {}
+    fallback_high, fallback_low = number(t.get("max_temp")), number(t.get("min_temp"))
+    selected_forecast = (forecast or {}) if weather and weather.state not in ("unknown", "unavailable") else {}
+    high, low = number(selected_forecast.get("high")), number(selected_forecast.get("low"))
+    if high is None:
+        high = fallback_high
+    if low is None:
+        low = fallback_low
+    a = warning.attrs if warning and warning.state not in ("unknown", "unavailable") else {}
+    m = mesh.attrs if mesh and mesh.state not in ("unknown", "unavailable") else {}
+    mesh_state = text(mesh.state) if mesh else ""
+    if mesh and mesh.domain in ("binary_sensor", "switch"):
+        mesh_state = {"on":"connected", "off":"disconnected"}.get(mesh_state, mesh_state)
     return {
         "city": text(w.get("city")), "weather_id": weather.entity_id if weather else "",
-        "high": number(t.get("max_temp")), "low": number(t.get("min_temp")),
+        "high": high, "low": low,
         "pressure": number(w.get("pressure")), "out_humidity": number(w.get("humidity")),
         "wind_speed": number(w.get("wind_speed")), "visibility": number(w.get("visibility")),
         "pressure_unit": text(w.get("pressure_unit")) or "hPa",
@@ -302,10 +387,13 @@ def build_context(rows: list[Row], settings: dict[str, Any]) -> dict:
         "visibility_unit": text(w.get("visibility_unit")) or "km",
         "condition": text(weather.state) if weather else "",
         "outside": number(w.get("temperature")),
+        "inside": indoor_value(sources["indoor_temperature"], "indoor_temperature"),
+        "humidity": indoor_value(sources["indoor_humidity"], "indoor_humidity"),
+        "co2": indoor_value(sources["indoor_co2"], "indoor_co2"),
         "wstate": text(warning.state) if warning else "",
         "title": text(a.get("title"), 240), "text": text(a.get("text"), 1000),
         "instruction": text(a.get("instruction"), 650), "sender": text(a.get("sender")),
         "issued": text(a.get("issued")), "color": text(a.get("color")), "type": text(a.get("type_name")),
-        "mesh_state": text(mesh.state) if mesh else "",
+        "mesh_state": mesh_state,
         "mesh_devices": number(m.get("mesh_device_count")), "mesh_sessions": number(m.get("gatt_sessions_count")),
     }

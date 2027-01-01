@@ -1,7 +1,7 @@
 """FACET Manager constants."""
 
 DOMAIN = "facet_panel"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 PANEL_PATH = "facet-manager"
 STATIC_PATH = "/facet_manager_static"
 REQUEST_EVENT = "esphome.facet_catalog_request"

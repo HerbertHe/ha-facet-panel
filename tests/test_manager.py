@@ -13,13 +13,17 @@ class Services:
         self.calls=[]
         self.names=set(V2_ACTIONS)|set(LEGACY_ACTIONS)|{"panel_context","show_notice_v2","notice_read_result"}
         self.fail=None
+        self.weather_response=None
     def has_service(self,domain,name):
-        return domain=="esphome" and name.startswith("example_panel_") and name.removeprefix("example_panel_") in self.names
-    async def async_call(self,domain,name,data,blocking=False):
+        return (domain=="weather" and name=="get_forecasts" and self.weather_response is not None) or (domain=="esphome" and name.startswith("example_panel_") and name.removeprefix("example_panel_") in self.names)
+    async def async_call(self,domain,name,data,blocking=False,return_response=False):
         assert blocking
         self.calls.append((domain,name,data))
         if self.fail and name.endswith(self.fail):
             raise RuntimeError("mock connection lost")
+        if domain=="weather":
+            assert return_response
+            return self.weather_response
 
 class ManagerTests(IsolatedAsyncioTestCase):
     def setUp(self):
@@ -179,3 +183,36 @@ class ManagerTests(IsolatedAsyncioTestCase):
         self.rows[-1].attrs["supported_features"]=1049088
         self.rows[-1].device_id="other"
         self.assertFalse(self.manager.notice_tts_ready())
+
+    async def test_qweather_forecast_today_cache_and_fallback(self):
+        from datetime import timedelta
+        w=Row("weather.qweather_pro_demo_weather","QWeather",state="sunny",integration="qweather_pro",device_id="weather-device",attrs={"temperature":8,"supported_features":7})
+        supplement=Row("sensor.qweather_pro_demo_real_time_temperature","QWeather Temperature",state="8",integration="qweather_pro",device_id="weather-device",attrs={"max_temp":9,"min_temp":2})
+        self.rows.extend([w,supplement])
+        today,_=self.manager.forecast_day()
+        self.services.weather_response={w.entity_id:{"forecast":[
+            {"datetime":(today+timedelta(days=1)).isoformat()+"T00:00:00+00:00","temperature":90,"templow":80},
+            {"datetime":today.isoformat()+"T00:00:00+00:00","temperature":13,"templow":3}]}}
+        await self.manager.sync()
+        weather_calls=[c for c in self.services.calls if c[0]=="weather"]
+        context=[json.loads(data["payload"]) for domain,name,data in self.services.calls if name.endswith("_panel_context")][0]
+        self.assertEqual((context["high"],context["low"],context["outside"]),(13,3,8))
+        self.assertEqual(len(weather_calls),1)
+        self.services.calls.clear()
+        await self.manager.sync(force=True)
+        self.assertFalse(any(c[0]=="weather" for c in self.services.calls))
+        # Simulate cache expiry and forecast failure; same current QWeather source fallback.
+        self.manager.forecast_checked-=601
+        self.services.fail="get_forecasts"
+        self.services.calls.clear()
+        await self.manager.sync()
+        context=[json.loads(data["payload"]) for domain,name,data in self.services.calls if name.endswith("_panel_context")][0]
+        self.assertEqual((context["high"],context["low"]),(9,2))
+
+    async def test_no_other_weather_provider_service(self):
+        self.rows.append(Row("weather.other","Other",state="sunny",attrs={"temperature":30,"supported_features":1}))
+        self.services.weather_response={"weather.other":{"forecast":[]}}
+        await self.manager.sync()
+        self.assertFalse(any(c[0]=="weather" for c in self.services.calls))
+        ctx=json.loads(self.services.calls[0][2]["payload"])
+        self.assertEqual((ctx["weather_id"],ctx["outside"],ctx["condition"]),("",None,""))

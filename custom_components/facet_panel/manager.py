@@ -5,8 +5,9 @@ import hashlib
 import logging
 import re
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from homeassistant.components.esphome.const import (
     CONF_ALLOW_SERVICE_CALLS,
@@ -20,8 +21,8 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr, en
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .catalog import (
-    UNASSIGNED, Row, build_catalog, build_context, default_settings, eligible,
-    make_chunks, pack, text, validate_settings,
+    UNASSIGNED, Row, build_catalog, build_context, context_eligible, default_settings, eligible,
+    make_chunks, number, pack, select_context_sources, text, validate_settings,
 )
 from .const import (
     DEVICE_ENTRY, LEGACY_ACTIONS, MAX_NOTICE, MAX_PAYLOAD_BYTES,
@@ -75,6 +76,13 @@ def registered_rows(hass: HomeAssistant):
             if (label := label_registry.async_get_label(label_id)) is not None
         )
         attrs = dict(state.attributes) if state else {}
+        if entry is not None:
+            device_class = getattr(entry, "device_class", None) or getattr(entry, "original_device_class", None)
+            unit = getattr(entry, "unit_of_measurement", None)
+            if device_class:
+                attrs.setdefault("device_class", device_class)
+            if unit:
+                attrs.setdefault("unit_of_measurement", unit)
         rows.append(Row(
             entity_id=entity_id,
             name=(entry.name if entry else None) or attrs.get("friendly_name") or (entry.original_name if entry else None) or entity_id,
@@ -107,6 +115,9 @@ class PanelManager:
         self.last_error = ""
         self.protocol = 0
         self.catalog_count = 0
+        self.forecast_key = None
+        self.forecast_checked = 0.0
+        self.forecast_values = {}
         self.notices = deque(maxlen=20)
         self.read_requests = deque(maxlen=64)
         self.last_read = 0.0
@@ -223,6 +234,62 @@ class PanelManager:
                     return True
         return False
 
+    def forecast_day(self):
+        """HA local calendar date; don't mistake tomorrow's forecast for today."""
+        try:
+            zone = ZoneInfo(getattr(getattr(self.hass, "config", None), "time_zone", "UTC") or "UTC")
+        except (ZoneInfoNotFoundError, ValueError):
+            zone = timezone.utc
+        return datetime.now(zone).date(), zone
+
+    async def daily_forecast(self, weather: Row | None) -> dict:
+        """Fetch a selected weather entity's daily forecast at most every 10 minutes."""
+        if weather is None or weather.state in ("unknown", "unavailable", ""):
+            return {}
+        features = weather.attrs.get("supported_features", 0)
+        if not isinstance(features, int) or not features & 1:
+            return {}
+        if not self.hass.services.has_service("weather", "get_forecasts"):
+            return {}
+        today, zone = self.forecast_day()
+        key = (weather.entity_id, today)
+        now = time.monotonic()
+        if self.forecast_key == key and now - self.forecast_checked < 600:
+            return self.forecast_values
+        self.forecast_key = key
+        self.forecast_checked = now
+        self.forecast_values = {}
+        try:
+            async with asyncio.timeout(3):
+                result = await self.hass.services.async_call(
+                    "weather", "get_forecasts",
+                    {"entity_id": weather.entity_id, "type": "daily"},
+                    blocking=True, return_response=True,
+                )
+        except (HomeAssistantError, TimeoutError):
+            # An unavailable forecast must not be invented; context falls back to
+            # a verified supplemental max/min source for this selected weather.
+            return {}
+        if not isinstance(result, dict) or not isinstance(result.get(weather.entity_id), dict):
+            return {}
+        forecasts = result[weather.entity_id].get("forecast", [])
+        if not isinstance(forecasts, list):
+            return {}
+        for item in forecasts:
+            if not isinstance(item, dict) or not isinstance(item.get("datetime"), str):
+                continue
+            try:
+                point = datetime.fromisoformat(item["datetime"].replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            day = point.astimezone(zone).date() if point.tzinfo is not None else point.date()
+            if day != today:
+                continue
+            self.forecast_values = {"high": number(item.get("temperature")),
+                                    "low": number(item.get("templow"))}
+            break
+        return self.forecast_values
+
     async def sync(self, *, force=False):
         async with self.lock:
             protocol = self.current_protocol()
@@ -236,10 +303,15 @@ class PanelManager:
                 self.digest = self.context_digest = None
                 return
             rows, areas = registered_rows(self.hass)
-            catalog = build_catalog(rows, areas, self.settings, self.device_ids())
+            settings = self.settings
+            device_ids = self.device_ids()
+            catalog = build_catalog(rows, areas, settings, device_ids)
             chunks = make_chunks(catalog)
-            context_data = build_context(rows, self.settings)
-            context_data["notice_tts"] = self.notice_tts_ready(rows, self.device_ids())
+            location = getattr(getattr(self.hass, "config", None), "location_name", "") or ""
+            sources = select_context_sources(rows, settings, location)
+            forecast = await self.daily_forecast(sources["weather"])
+            context_data = build_context(rows, settings, forecast, sources)
+            context_data["notice_tts"] = self.notice_tts_ready(rows, device_ids)
             context = pack(context_data)
             if len(context.encode("utf-8")) > MAX_PAYLOAD_BYTES:
                 raise ValueError("Weather context exceeds panel payload limit")
@@ -272,7 +344,7 @@ class PanelManager:
         domain = entity_id.split(".", 1)[0]
         bindings = self.settings
         if (domain in SUPPORTED_DOMAINS or domain in ("weather", "button", "automation")
-                or entity_id in (bindings["temperature"], bindings["warning"], bindings["mesh"], bindings["tts"], bindings["player"])
+                or entity_id in (bindings["indoor_temperature"], bindings["indoor_humidity"], bindings["indoor_co2"], bindings["tts"], bindings["player"])
                 or (domain in ("sensor", "binary_sensor") and ("qweather_pro" in entity_id or "active_gatt_proxy" in entity_id))):
             self.schedule()
 
@@ -412,7 +484,7 @@ class PanelManager:
             error = str(exc)
         visible = {d["id"] for a in catalog for d in a["devices"]}
         candidates = []
-        context_options = {"weather": [], "temperature": [], "warning": [], "mesh": [], "tts": [], "player": []}
+        context_options = {"indoor_temperature": [], "indoor_humidity": [], "indoor_co2": [], "tts": [], "player": []}
         for row in rows:
             ok, reason = eligible(row, device_ids)
             if row.domain in SUPPORTED_DOMAINS or row.domain == "button":
@@ -422,26 +494,18 @@ class PanelManager:
                     "device_id": row.device_id, "eligible": ok, "excluded": reason,
                     "visible": row.entity_id in visible,
                 })
-            contexts = []
-            if row.domain == "weather":
-                contexts = ["weather"]
-            elif row.domain == "sensor":
-                contexts = ["temperature", "warning", "mesh"]
-            elif row.domain == "binary_sensor":
-                contexts = ["mesh"]
-            elif row.domain == "tts":
-                contexts = ["tts"]
-            elif row.domain == "media_player" and row.device_id in device_ids:
-                contexts = ["player"]
-            for key in contexts:
-                if not row.disabled:
-                    context_options[key].append({"id": row.entity_id, "name": row.name})
+            for key in context_options:
+                if context_eligible(row, key, device_ids):
+                    context_options[key].append({"id": row.entity_id, "name": row.name, "state": row.state})
+        sources = select_context_sources(rows, self.settings, getattr(getattr(self.hass, "config", None), "location_name", "") or "")
+        context_sources = {key: {"id": row.entity_id, "name": row.name, "state": row.state}
+                           if row else None for key, row in sources.items()}
         return {
             "entry_id": self.entry.entry_id, "name": self.name, "title": self.entry.title,
             "protocol": self.current_protocol(), "allow_actions": self.permission(),
             "last_sync": self.last_sync, "error": error or ("Disable the FACET legacy YAML room-sync automation before using Manager" if self.legacy_conflict() else self.last_error),
             "settings": self.settings, "areas": {**areas, UNASSIGNED: "未分区"},
-            "entities": candidates, "context_options": context_options, "catalog": catalog,
+            "entities": candidates, "context_options": context_options, "context_sources": context_sources, "catalog": catalog,
             "notice_supported": services_available(self.hass, self.esphome_entry, ("show_notice_v2",)),
             "notice_tts_ready": self.notice_tts_ready(rows, device_ids),
         }

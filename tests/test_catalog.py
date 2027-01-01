@@ -65,7 +65,7 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_catalog([Row(f"light.lamp_{i}","灯",area_id="living") for i in range(181)],AREAS,default_settings(),PANEL)
     def test_context_full(self):
-        rows=[Row("weather.qweather_pro_demo_weather","天气",state="sunny",attrs={"city":"示例城市","temperature":16,"humidity":60,"pressure":1010,"visibility":10,"wind_speed":8}),Row("sensor.qweather_pro_demo_real_time_temperature","温度",attrs={"max_temp":20,"min_temp":8}),Row("sensor.qweather_pro_demo_weather_warnings","预警",state="1",attrs={"title":"大风预警","text":"请注意","color":"Blue","type_name":"大风","sender":"示例气象台"}),Row("sensor.mesh_active_gatt_proxy","Mesh",integration="esphome_xiaomi_mesh",state="connected",attrs={"mesh_device_count":3})]
+        rows=[Row("weather.qweather_pro_demo_weather","天气",state="sunny",integration="qweather_pro",attrs={"city":"示例城市","temperature":16,"humidity":60,"pressure":1010,"visibility":10,"wind_speed":8}),Row("sensor.qweather_pro_demo_real_time_temperature","温度",integration="qweather_pro",attrs={"max_temp":20,"min_temp":8}),Row("sensor.qweather_pro_demo_weather_warnings","预警",state="1",integration="qweather_pro",attrs={"title":"大风预警","text":"请注意","color":"Blue","type_name":"大风","sender":"示例气象台"}),Row("sensor.mesh_active_gatt_proxy","Mesh",integration="esphome_xiaomi_mesh",state="connected",attrs={"mesh_device_count":3})]
         c=build_context(rows,default_settings())
         self.assertEqual((c["high"],c["low"],c["outside"]),(20,8,16))
         self.assertEqual(c["title"],"大风预警")
@@ -88,3 +88,48 @@ class CatalogTests(unittest.TestCase):
         for language in ("invalid language","x","a"*80,7):
             with self.assertRaises(ValueError):
                 validate_settings({"tts_language":language},rows,AREAS,PANEL)
+
+    def test_automatic_weather_only_and_location(self):
+        rows=[Row("weather.other","Other",state="sunny",attrs={"temperature":30}),
+              Row("weather.qweather_pro_a_weather","A",state="partlycloudy",integration="qweather_pro",attrs={"city":"A","temperature":8},device_id="a"),
+              Row("weather.qweather_pro_b_weather","B",state="sunny",integration="qweather_pro",attrs={"city":"B","temperature":22},device_id="b"),
+              Row("sensor.qweather_pro_a_real_time_temperature","A temp",state="8",integration="qweather_pro",attrs={"max_temp":11,"min_temp":3},device_id="a"),
+              Row("sensor.qweather_pro_b_real_time_temperature","B temp",state="22",integration="qweather_pro",attrs={"max_temp":29,"min_temp":16},device_id="b")]
+        from custom_components.facet_panel.catalog import select_context_sources
+        s=validate_settings({"weather":"weather.other","temperature":"sensor.qweather_pro_b_real_time_temperature","warning":"sensor.old","mesh":"sensor.old"},rows,AREAS,PANEL)
+        self.assertEqual((s["weather"],s["temperature"],s["warning"],s["mesh"]),("","","",""))
+        sources=select_context_sources(rows,s,"A")
+        c=build_context(rows,s,{"high":12,"low":4},sources)
+        self.assertEqual((c["weather_id"],c["outside"],c["high"],c["low"]),("weather.qweather_pro_a_weather",8,12,4))
+        c=build_context(rows,s,sources=sources)
+        self.assertEqual((c["high"],c["low"]),(11,3))
+        unavailable=build_context([rows[0]],s)
+        self.assertEqual((unavailable["weather_id"],unavailable["outside"],unavailable["high"],unavailable["low"],unavailable["condition"]),("",None,None,None,""))
+
+    def test_indoor_device_class_unit_and_unavailable(self):
+        from custom_components.facet_panel.catalog import context_eligible
+        rows=[Row("sensor.temp","Indoor",state="68",attrs={"device_class":"temperature","unit_of_measurement":"°F"}),
+              Row("sensor.humidity","Humidity",state="52.2",attrs={"device_class":"humidity","unit_of_measurement":"%"}),
+              Row("sensor.co2","CO2",state="unknown",attrs={"device_class":"carbon_dioxide","unit_of_measurement":"ppm"}),
+              Row("sensor.bad","Misclassified",state="25",attrs={"device_class":"temperature","unit_of_measurement":"%"}),
+              Row("sensor.qweather","Outdoor",state="1",integration="qweather_pro",attrs={"device_class":"temperature","unit_of_measurement":"°C"})]
+        self.assertTrue(context_eligible(rows[0],"indoor_temperature"))
+        self.assertFalse(context_eligible(rows[3],"indoor_temperature"))
+        self.assertFalse(context_eligible(rows[4],"indoor_temperature"))
+        s=validate_settings({"indoor_temperature":"sensor.temp","indoor_humidity":"sensor.humidity","indoor_co2":"sensor.co2"},rows,AREAS,PANEL)
+        c=build_context(rows,s)
+        self.assertEqual((c["inside"],c["humidity"],c["co2"]),(20,52.2,None))
+        for bad in ("sensor.bad","sensor.qweather"):
+            with self.assertRaises(ValueError):
+                validate_settings({"indoor_temperature":bad},rows,AREAS,PANEL)
+        self.assertEqual((build_context(rows,default_settings())["inside"],build_context(rows,default_settings())["humidity"]),(None,None))
+
+    def test_mesh_auto_diagnostic_and_missing(self):
+        from custom_components.facet_panel.catalog import context_eligible
+        mesh=Row("sensor.mesh_active_gatt_proxy","Mesh",state="disconnected",integration="esphome_xiaomi_mesh",category="diagnostic",attrs={"mesh_device_count":0,"gatt_sessions_count":0})
+        self.assertTrue(context_eligible(mesh,"mesh"))
+        c=build_context([mesh],default_settings())
+        self.assertEqual((c["mesh_state"],c["mesh_devices"],c["mesh_sessions"]),("disconnected",0,0))
+        mesh.state="unavailable"
+        c=build_context([mesh],default_settings())
+        self.assertEqual((c["mesh_state"],c["mesh_devices"],c["mesh_sessions"]),("unavailable",None,None))

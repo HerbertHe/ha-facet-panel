@@ -17,12 +17,33 @@ customElements.define("ha-menu-button",class extends HTMLElement {connectedCallb
 const demoParams = new URLSearchParams(location.search);
 const demoLang = demoParams.get("lang")==="zh" ? "zh-Hans" : "en";
 const demoDark = demoParams.get("dark")==="1";
+document.body.style.setProperty("--header-height","48px");
+document.body.style.setProperty("--ha-space-3","12px");
+document.body.style.setProperty("--ha-space-6","24px");
+document.body.style.setProperty("--ha-space-2","8px");
+document.body.style.setProperty("--app-header-border-bottom","1px solid #8792a5");
+if(demoParams.get("sidebar")==="1"){
+  const sidebar=document.createElement("aside");
+  sidebar.id="demo-sidebar";
+  sidebar.innerHTML='<div id="demo-sidebar-header" style="height:var(--header-height);display:flex;align-items:center;padding:0 20px;border-bottom:var(--app-header-border-bottom);box-sizing:border-box;font-size:20px;font-weight:400">Home Assistant</div><p style="padding:8px 20px;font-size:14px;color:var(--secondary-text-color)">示例侧栏 · 不是真实家庭</p><div style="padding:12px 20px;color:var(--primary-color,#164d96)">智控面板</div>';
+  document.body.prepend(sidebar);
+  const style=document.createElement("style");
+  style.textContent="body{display:grid;grid-template-columns:220px minmax(0,1fr);height:100dvh;overflow:hidden}#demo-sidebar{background:var(--card-background-color,#fff);border-right:1px solid var(--divider-color,#dbe2ed);color:var(--primary-text-color,#17243d)}@media(max-width:767px){body{grid-template-columns:1fr}#demo-sidebar{display:none}}";
+  document.head.append(style);
+}
+if(demoParams.get("native")==="1"){
+  // Isolated model of the upstream native fixed app-bar slots and scroll geometry.
+  customElements.define("ha-top-app-bar-fixed",class extends HTMLElement {
+    constructor(){super();const root=this.attachShadow({mode:"open"});root.innerHTML='<style>:host{display:block;position:relative;height:100%;overflow:hidden}.top{position:absolute;left:0;right:0;top:0;height:var(--header-height);background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color));border-bottom:var(--app-header-border-bottom);box-sizing:border-box;display:flex;align-items:center;padding:0 var(--ha-space-3);z-index:4}.title{font-size:20px;font-weight:400;padding-left:var(--ha-space-6)}.scroll{position:absolute;top:var(--header-height);bottom:0;left:0;right:0;overflow:auto}</style><header class="top"><slot name="navigationIcon"><ha-menu-button></ha-menu-button></slot><span class="title"><slot name="title"></slot></span><slot name="actionItems"></slot></header><div class="scroll"><slot></slot></div>';}
+    get scrollTarget(){return this.shadowRoot.querySelector(".scroll");}
+  });
+}
 if(demoDark) {
   const style=document.body.style;
   style.background="#151923";
   for(const [key,val] of Object.entries({"--primary-background-color":"#151923","--card-background-color":"#202936","--primary-text-color":"#eef4ff","--secondary-text-color":"#b5c1d3","--divider-color":"#3a4658","--input-fill-color":"#151e2b","--input-idle-line-color":"#46566e","--primary-color":"#7bb1ff"}))style.setProperty(key,val);
 }
-const defaultSettings={entities:{},rooms:{},weather:"",temperature:"",warning:"",mesh:"",tts:"",player:"",tts_language:""};
+const defaultSettings={entities:{},rooms:{},weather:"",temperature:"",warning:"",mesh:"",indoor_temperature:"",indoor_humidity:"",indoor_co2:"",tts:"",player:"",tts_language:""};
 const entities=[
   {id:"light.example_living",name:"Ceiling light",kind:"light",state:"on",area:"living",device:"Lighting",device_id:"lights",eligible:true,visible:true,excluded:""},
   {id:"cover.example_curtain",name:"Curtain",kind:"cover",state:"open",area:"living",device:"Curtains",device_id:"curtain",eligible:true,visible:true,excluded:""},
@@ -39,12 +60,22 @@ if(demoLang==="zh-Hans") {
   entities.forEach((e,i)=>{e.name=names[i];e.device=devices[i]});
   Object.assign(areas,{living:"客厅",bedroom:"卧室",__unassigned__:"未分区"});
 }
-const context_options={weather:[{id:"weather.example",name:"Example weather"}],temperature:[{id:"sensor.example_temperature",name:"Temperature"}],warning:[{id:"sensor.example_warning",name:"Warnings"}],mesh:[{id:"sensor.example_mesh",name:"Mesh"}],tts:[{id:"tts.example",name:"Example TTS"}],player:[{id:"media_player.example_panel",name:"FACET speaker"}]};
+const context_options={
+  indoor_temperature:[{id:"sensor.example_inside_temperature",name:demoLang==="zh-Hans"?"客厅温度":"Living room temperature",state:"22"}],
+  indoor_humidity:[{id:"sensor.example_inside_humidity",name:demoLang==="zh-Hans"?"客厅湿度":"Living room humidity",state:"52"}],
+  indoor_co2:[{id:"sensor.example_inside_co2",name:demoLang==="zh-Hans"?"客厅 CO₂":"Living room CO₂",state:"580"}],
+  tts:[{id:"tts.example",name:"Example TTS"}],player:[{id:"media_player.example_panel",name:"FACET speaker"}]};
+const automaticSources={
+  weather:{id:"weather.qweather_pro_example",name:"QWeather Pro · Example",state:"partlycloudy"},
+  temperature:{id:"sensor.qweather_pro_example_real_time_temperature",name:demoLang==="zh-Hans"?"QWeather Pro 实时温度":"QWeather Pro temperature",state:"16"},
+  warning:{id:"sensor.qweather_pro_example_weather_warnings",name:demoLang==="zh-Hans"?"QWeather Pro 气象预警":"QWeather Pro warnings",state:"without_warning"},
+  mesh:{id:"sensor.example_mesh_active_gatt_proxy",name:"Xiaomi BLE Mesh",state:"disconnected"}};
+function contextSources(){return {...automaticSources,...Object.fromEntries(["indoor_temperature","indoor_humidity","indoor_co2"].map(k=>[k,context_options[k].find(e=>e.id===settings[k])||null]))};}
 const panels=[{entry_id:"fixture-panel-1",title:"FACET panel · Example",name:"example-panel",protocol:2},{entry_id:"fixture-panel-2",title:"FACET panel · Guest",name:"guest-panel",protocol:2}];
 if(demoLang==="zh-Hans"){panels[0].title="智控面板 · 示例";panels[1].title="智控面板 · 客房";}
 let active=panels[0], settings=structuredClone(defaultSettings);
 function catalog(s){const map={};for(const e of entities){const p=s.entities[e.id]||{};if(p.show===false||(!e.visible&&p.show!==true))continue;const a=p.room||e.area;if(s.rooms[a]?.show===false)continue;(map[a]??=[]).push({...e,name:p.alias||e.name});}return Object.entries(map).map(([id,devices])=>({id,name:s.rooms[id]?.alias||areas[id],devices}));}
-function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,catalog:catalog(settings),notice_supported:true,notice_tts_ready:Boolean(settings.tts&&settings.player)};}
+function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,context_sources:contextSources(),catalog:catalog(settings),notice_supported:true,notice_tts_ready:Boolean(settings.tts&&settings.player)};}
 window.demoCalls=[];
 window.demoHass={user:{is_admin:true},locale:{language:demoLang},themes:{darkMode:demoDark},callWS:async m=>{
   window.demoCalls.push(structuredClone(m));
@@ -60,5 +91,5 @@ window.demoHass={user:{is_admin:true},locale:{language:demoLang},themes:{darkMod
 }};
 </script><script type="module">
 import "../custom_components/facet_panel/frontend/panel.js";
-document.querySelector("facet-manager-panel").hass=window.demoHass;
+const panel=document.querySelector("facet-manager-panel");panel.narrow=window.innerWidth<768;panel.hass=window.demoHass;window.addEventListener("resize",()=>panel.narrow=window.innerWidth<768);
 </script></body></html>

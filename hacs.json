@@ -1,1 +1,5 @@
-{"name":"FACET Manager","homeassistant":"2026.12.2","render_readme":true}
+{
+  "name": "智控面板",
+  "homeassistant": "2026.12.2",
+  "render_readme": true
+}

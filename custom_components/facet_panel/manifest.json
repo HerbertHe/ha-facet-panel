@@ -1,6 +1,6 @@
 {
   "domain": "facet_panel",
-  "name": "FACET Manager",
+  "name": "智控面板",
   "categories": [
     "diy_makers.boards_hardware"
   ],
@@ -20,5 +20,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/HerbertHe/ha-facet-panel/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }
