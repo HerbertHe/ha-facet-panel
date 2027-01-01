@@ -3,6 +3,7 @@ import asyncio
 from collections import deque
 import hashlib
 import logging
+import re
 import time
 from datetime import timedelta
 from uuid import uuid4
@@ -107,6 +108,7 @@ class PanelManager:
         self.protocol = 0
         self.catalog_count = 0
         self.notices = deque(maxlen=20)
+        self.read_requests = deque(maxlen=64)
         self.last_read = 0.0
         self.reading = False
 
@@ -138,6 +140,31 @@ class PanelManager:
         if services_available(self.hass, self.esphome_entry, LEGACY_ACTIONS):
             return 1
         return 0
+
+    def notice_tts_ready(self, rows=None, device_ids=None):
+        """Report configured, available provider and panel-owned announcement player."""
+        if rows is None:
+            rows, _ = registered_rows(self.hass)
+        if device_ids is None:
+            device_ids = self.device_ids()
+        s = self.settings
+        if not s.get("tts") or not s.get("player") or not self.permission():
+            return False
+        if not self.hass.services.has_service("tts", "speak"):
+            return False
+        by_id = {row.entity_id: row for row in rows}
+        tts, player = by_id.get(s["tts"]), by_id.get(s["player"])
+        if not tts or not player or tts.disabled or player.disabled:
+            return False
+        if tts.domain != "tts" or tts.state == "unavailable":
+            return False
+        if (player.domain != "media_player" or player.device_id not in device_ids
+                or player.state in ("unavailable", "unknown", "")):
+            return False
+        # HA 2026.12 MediaPlayerEntityFeature.PLAY_MEDIA=512 and MEDIA_ANNOUNCE=1048576.
+        # Do not use a non-announcement player that could disrupt media playback.
+        features = player.attrs.get("supported_features", 0)
+        return isinstance(features, int) and features & 1049088 == 1049088
 
     def same_panel(self, event: Event):
         # HA includes device_id for native ESPHome events. The user-supplied name
@@ -211,7 +238,9 @@ class PanelManager:
             rows, areas = registered_rows(self.hass)
             catalog = build_catalog(rows, areas, self.settings, self.device_ids())
             chunks = make_chunks(catalog)
-            context = pack(build_context(rows, self.settings))
+            context_data = build_context(rows, self.settings)
+            context_data["notice_tts"] = self.notice_tts_ready(rows, self.device_ids())
+            context = pack(context_data)
             if len(context.encode("utf-8")) > MAX_PAYLOAD_BYTES:
                 raise ValueError("Weather context exceeds panel payload limit")
             catalog_digest = hashlib.sha256(pack(catalog).encode()).digest()
@@ -243,7 +272,7 @@ class PanelManager:
         domain = entity_id.split(".", 1)[0]
         bindings = self.settings
         if (domain in SUPPORTED_DOMAINS or domain in ("weather", "button", "automation")
-                or entity_id in (bindings["temperature"], bindings["warning"], bindings["mesh"])
+                or entity_id in (bindings["temperature"], bindings["warning"], bindings["mesh"], bindings["tts"], bindings["player"])
                 or (domain in ("sensor", "binary_sensor") and ("qweather_pro" in entity_id or "active_gatt_proxy" in entity_id))):
             self.schedule()
 
@@ -256,6 +285,8 @@ class PanelManager:
     def _service_changed(self, event):
         if event.data.get("domain") == "esphome" and event.data.get("service", "").startswith(self.name.replace("-", "_") + "_"):
             self.schedule(force=True)
+        elif event.data.get("domain") == "tts" and event.data.get("service") == "speak":
+            self.schedule()
 
     @callback
     def _registry_changed(self, _event):
@@ -310,39 +341,65 @@ class PanelManager:
     @callback
     def _notice_read(self, event):
         message = event.data.get("message")
+        request_id = event.data.get("request_id", "")
         now = time.monotonic()
         if not self.same_panel(event) or event.data.get("panel") != self.name:
             return
         if not isinstance(message, str) or not message or len(message) > MAX_NOTICE:
             return
-        if (not any(message == delivered and now - at <= 3600 for delivered, at in self.notices)
-                or now - self.last_read < 5 or self.reading):
+        # v2 older firmware has no request_id; new firmware uses a short ASCII
+        # correlation token. Never acknowledge malformed or undelivered requests.
+        if not isinstance(request_id, str) or (request_id and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", request_id)):
             return
+        if not any(message == delivered and now - at <= 3600 for delivered, at in self.notices):
+            return
+        if request_id:
+            if request_id in self.read_requests:
+                return
+            self.read_requests.append(request_id)
         s = self.settings
-        if not s.get("tts") or not s.get("player"):
-            return
-        # Validate that the configured player still belongs to this panel.
-        rows, areas = registered_rows(self.hass)
-        try:
-            validate_settings({"tts": s["tts"], "player": s["player"]}, rows, areas, self.device_ids())
-        except ValueError:
-            return
-        if not self.hass.services.has_service("tts", "speak"):
+        rows, _ = registered_rows(self.hass)
+        if now - self.last_read < 5 or self.reading or not self.notice_tts_ready(rows, self.device_ids()):
+            if request_id:
+                self.entry.async_create_background_task(self.hass, self._notice_ack(request_id, False), "facet_notice_ack")
             return
         self.last_read = now
         self.reading = True
-        self.entry.async_create_background_task(self.hass, self._speak(s["tts"], s["player"], message), "facet_notice_read")
+        language = s.get("tts_language", "")
+        # Google Translate accepts an explicit language override. In automatic
+        # mode Chinese-script notices use zh-CN; other providers retain defaults.
+        engine = next((row for row in rows if row.entity_id == s["tts"]), None)
+        if not language and engine and engine.integration == "google_translate" and re.search(r"[㐀-鿿]", message):
+            language = "zh-CN"
+        self.entry.async_create_background_task(
+            self.hass, self._speak(s["tts"], s["player"], message, language, request_id), "facet_notice_read"
+        )
 
-    async def _speak(self, tts, player, message):
+    async def _notice_ack(self, request_id, success):
+        if not request_id or not services_available(self.hass, self.esphome_entry, ("notice_read_result",)):
+            return
         try:
-            await self.hass.services.async_call("tts", "speak", {
-                "entity_id": tts, "media_player_entity_id": player,
-                "message": message, "cache": False,
-            }, blocking=True)
-        except HomeAssistantError as exc:
-            _LOGGER.debug("FACET notice playback failed: %s", exc)
+            async with asyncio.timeout(3):
+                await self.call("notice_read_result", {"request_id": request_id, "success": success})
+        except (HomeAssistantError, TimeoutError) as exc:
+            _LOGGER.debug("FACET acknowledgement delivery failed: %s", type(exc).__name__)
+
+    async def _speak(self, tts, player, message, language="", request_id=""):
+        accepted = False
+        try:
+            data = {"entity_id": tts, "media_player_entity_id": player,
+                    "message": message, "cache": False}
+            if language:
+                data["language"] = language
+            async with asyncio.timeout(8):
+                await self.hass.services.async_call("tts", "speak", data, blocking=True)
+            accepted = True
+        except (HomeAssistantError, TimeoutError) as exc:
+            # Avoid logging exception text that could contain the actual notice.
+            _LOGGER.warning("FACET notice request was not accepted (%s)", type(exc).__name__)
         finally:
             self.reading = False
+            await self._notice_ack(request_id, accepted)
 
     def describe(self):
         rows, areas = registered_rows(self.hass)
@@ -386,6 +443,7 @@ class PanelManager:
             "settings": self.settings, "areas": {**areas, UNASSIGNED: "未分区"},
             "entities": candidates, "context_options": context_options, "catalog": catalog,
             "notice_supported": services_available(self.hass, self.esphome_entry, ("show_notice_v2",)),
+            "notice_tts_ready": self.notice_tts_ready(rows, device_ids),
         }
 
     async def save(self, value):

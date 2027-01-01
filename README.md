@@ -26,7 +26,7 @@ A local Home Assistant custom integration for the FACET Panel firmware (JC3248W5
 | ESPHome integration | Existing paired FACET panel, online with native API encrypted |
 | HACS | Custom integration installation, or manual installation below |
 
-This is an initial 0.1.0 development release, not a 1.0 hardware acceptance claim. The included automated tests use an isolated mock HA transport and synthetic browser fixtures. Real HA integration and physical touchscreen acceptance must be completed before calling it production-ready.
+This is an early 0.1.x development release, not a 1.0 hardware acceptance claim. The included automated tests use an isolated mock HA transport and synthetic browser fixtures. Real HA integration and physical touchscreen acceptance must be completed before calling it production-ready.
 
 ## Install
 
@@ -49,7 +49,7 @@ data:
   message: "Task complete"
 ```
 
-The text is limited to 500 Unicode characters. New firmware adds it to the bounded notification list and does not interrupt gestures. With an explicitly selected TTS entity and the panel's own media player, tapping its speaker control reads a previously delivered notice. Requests are scoped to the same ESPHome device, limited to the recent 20 delivered messages, and rate limited. On legacy firmware, notices use the old immediate display; tap-to-read requires v2 firmware.
+The text is limited to 500 Unicode characters. New firmware adds it to the bounded notification list and does not interrupt gestures. With an explicitly selected TTS entity and the panel's own media player, tapping its speaker control reads a previously delivered notice. Requests are scoped to the same ESPHome device, limited to the recent 20 delivered messages, and rate limited. Select an optional language (e.g. zh-CN); automatic mode uses Mandarin for Chinese-script Google Translate notices, otherwise the engine default. The panel's correlated response indicates only HA service acceptance, never confirmed physical playback. Voice is usable only with an available engine and a panel-owned media player supporting media announcements. On legacy firmware, notices use the old immediate display; tap-to-read requires v2 firmware.
 
 HA service acceptance is not evidence of physical execution. Use state-triggered HA automations when an actual observed device result is available. The firmware displays command acceptance, observed completion, unknown timeout or failure separately; infrared and RF commands can only report sent/accepted unless a separate feedback sensor exists.
 

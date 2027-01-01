@@ -14,7 +14,7 @@ const paths = { "mdi:tablet-dashboard":"M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 
 "mdi:palette":"M12 3a9 9 0 100 18c2 0 3-1 2-3s1-3 3-3h2c4-2 1-12-7-12zM6 10a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm4-4a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0zm5 2a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z"};
 customElements.define("ha-icon",class extends HTMLElement {connectedCallback(){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","currentColor");svg.style.width="var(--mdc-icon-size,24px)";svg.style.height="var(--mdc-icon-size,24px)";svg.style.display="inline-block";const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[this.getAttribute("icon")]||"M4 4h16v16H4z");svg.append(path);this.append(svg);}});
 customElements.define("ha-menu-button",class extends HTMLElement {connectedCallback(){this.textContent="☰";}});
-const defaultSettings={entities:{},rooms:{},weather:"",temperature:"",warning:"",mesh:"",tts:"",player:""};
+const defaultSettings={entities:{},rooms:{},weather:"",temperature:"",warning:"",mesh:"",tts:"",player:"",tts_language:""};
 const entities=[
   {id:"light.example_living",name:"Ceiling light",kind:"light",state:"on",area:"living",device:"Lighting",device_id:"lights",eligible:true,visible:true,excluded:""},
   {id:"cover.example_curtain",name:"Curtain",kind:"cover",state:"open",area:"living",device:"Curtains",device_id:"curtain",eligible:true,visible:true,excluded:""},
@@ -29,7 +29,7 @@ const context_options={weather:[{id:"weather.example",name:"Example weather"}],t
 const panels=[{entry_id:"fixture-panel-1",title:"FACET panel · Example",name:"example-panel",protocol:2},{entry_id:"fixture-panel-2",title:"FACET panel · Guest",name:"guest-panel",protocol:2}];
 let active=panels[0], settings=structuredClone(defaultSettings);
 function catalog(s){const map={};for(const e of entities){const p=s.entities[e.id]||{};if(p.show===false||(!e.visible&&p.show!==true))continue;const a=p.room||e.area;if(s.rooms[a]?.show===false)continue;(map[a]??=[]).push({...e,name:p.alias||e.name});}return Object.entries(map).map(([id,devices])=>({id,name:s.rooms[id]?.alias||areas[id],devices}));}
-function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,catalog:catalog(settings),notice_supported:true};}
+function describe(){return {...active,allow_actions:true,last_sync:1767225600,error:"",settings:structuredClone(settings),areas,entities,context_options,catalog:catalog(settings),notice_supported:true,notice_tts_ready:Boolean(settings.tts&&settings.player)};}
 window.demoCalls=[];
 window.demoHass={user:{is_admin:true},locale:{language:"en"},callWS:async m=>{
   window.demoCalls.push(structuredClone(m));

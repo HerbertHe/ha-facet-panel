@@ -17,7 +17,7 @@ Legacy fallback uses `catalog_begin`, `catalog_chunk`, `catalog_finish` with the
 ## Notification contract
 
 - `show_notice_v2(message:string)`: 1–500 Unicode characters, max 2000 UTF-8 bytes. Firmware retains the last 20 messages in RAM, does not automatically open a notification screen.
-- `esphome.facet_notice_read`: `panel`, `message` exact original string, HA `device_id`. Manager checks configured panel, exact delivered notice, recent history (20 messages, up to one hour), rate limit (5 seconds) and explicit TTS plus same-device media player selection before `tts.speak`.
+- `esphome.facet_notice_read`: `panel`, `message` exact original string, HA `device_id`, optional `request_id` (1–64 ASCII letters, digits, hyphens or underscores, unique per tap and boot). Manager checks configured panel, exact delivered notice, recent history (20 messages, up to one hour), rate limit (5 seconds) and explicit TTS plus same-device media player selection before `tts.speak`. `panel_context.notice_tts` is a boolean readiness indicator. If the sender provides a valid request ID and the panel provides `notice_read_result(request_id:string,success:bool)`, Manager returns a correlated acceptance/failure after the service call. A positive acknowledgement means HA accepted the service only, not that audio was audible; malformed/untrusted requests receive no response. Legacy sender without request_id still works without acknowledgement.
 - No control actions on catalog sync; no automatic audio; no external token. Only explicit admin API calls or authorized HA automation send notices. This protocol assumes existing trusted HA/ESPHome pairing.
 
 ## Verified upstream APIs

@@ -113,7 +113,7 @@ def row_data(row: Row, prefs: dict[str, Any]) -> dict[str, Any]:
 
 def default_settings() -> dict[str, Any]:
     return {"entities": {}, "rooms": {}, "weather": "", "temperature": "",
-            "warning": "", "mesh": "", "tts": "", "player": ""}
+            "warning": "", "mesh": "", "tts": "", "player": "", "tts_language": ""}
 
 
 def validate_settings(value: dict, rows: list[Row], area_names: dict[str, str],
@@ -189,6 +189,10 @@ def validate_settings(value: dict, rows: list[Row], area_names: dict[str, str],
             if key == "player" and row.device_id not in panel_device_ids:
                 raise ValueError("Voice playback must use a media player on this panel")
         result[key] = entity_id
+    language = value.get("tts_language", "")
+    if not isinstance(language, str) or (language and not re.fullmatch(r"[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8}){0,3}", language)):
+        raise ValueError("Invalid TTS language code")
+    result["tts_language"] = language
     return result
 
 

@@ -11,7 +11,7 @@ from custom_components.facet_panel.const import V2_ACTIONS, LEGACY_ACTIONS
 class Services:
     def __init__(self):
         self.calls=[]
-        self.names=set(V2_ACTIONS)|set(LEGACY_ACTIONS)|{"panel_context","show_notice_v2"}
+        self.names=set(V2_ACTIONS)|set(LEGACY_ACTIONS)|{"panel_context","show_notice_v2","notice_read_result"}
         self.fail=None
     def has_service(self,domain,name):
         return domain=="esphome" and name.startswith("example_panel_") and name.removeprefix("example_panel_") in self.names
@@ -99,7 +99,8 @@ class ManagerTests(IsolatedAsyncioTestCase):
 
     async def test_notice_requires_delivered_text_and_device(self):
         self.entry.options={"tts":"tts.example","player":"media_player.example"}
-        self.rows.extend([Row("tts.example","TTS"),Row("media_player.example","Player",device_id="device-id")])
+        self.esphome.options["allow_service_calls"]=True
+        self.rows.extend([Row("tts.example","TTS"),Row("media_player.example","Player",state="idle",attrs={"supported_features":1049088},device_id="device-id")])
         await self.manager.send_notice("Delivered")
         pending=[]
         self.entry.async_create_background_task=lambda hass,coro,*args,**kwargs: pending.append(coro)
@@ -119,3 +120,62 @@ class ManagerTests(IsolatedAsyncioTestCase):
         self.esphome.runtime_data=NS(main_device_entry_id="real-main")
         self.assertFalse(self.manager.same_panel(NS(data={"device_id":"device-id","panel":"example-panel"})))
         self.assertTrue(self.manager.same_panel(NS(data={"device_id":"real-main","panel":"example-panel"})))
+
+    def prepare_voice(self, language=""):
+        self.entry.options={"tts":"tts.example","player":"media_player.example","tts_language":language}
+        self.esphome.options["allow_service_calls"]=True
+        self.rows.extend([Row("tts.example","TTS",integration="google_translate"),
+            Row("media_player.example","Player",state="idle",device_id="device-id",attrs={"supported_features":1049088})])
+        check=self.services.has_service
+        self.services.has_service=lambda domain,name: (domain=="tts" and name=="speak") or check(domain,name)
+        pending=[]
+        self.entry.async_create_background_task=lambda hass,coro,*args,**kwargs: pending.append(coro)
+        return pending
+
+    async def test_voice_readiness_context_and_no_playback(self):
+        await self.manager.sync()
+        self.assertIs(json.loads(self.services.calls[0][2]["payload"])["notice_tts"],False)
+        self.services.calls.clear()
+        self.prepare_voice()
+        await self.manager.sync()
+        self.assertEqual(len(self.services.calls),1)
+        self.assertIs(json.loads(self.services.calls[0][2]["payload"])["notice_tts"],True)
+        self.assertFalse(any(domain=="tts" for domain,_,_ in self.services.calls))
+        self.rows[-1].state="unavailable"
+        self.assertFalse(self.manager.notice_tts_ready())
+
+    async def test_notice_correlation_chinese_and_replay(self):
+        pending=self.prepare_voice()
+        await self.manager.send_notice("测试通知")
+        data={"device_id":"device-id","panel":"example-panel","message":"测试通知","request_id":"boot-a_1"}
+        self.manager._notice_read(NS(data={**data,"request_id":"bad id"}))
+        self.manager._notice_read(NS(data={**data,"message":"forged"}))
+        self.assertEqual(pending,[])
+        self.manager._notice_read(NS(data=data))
+        self.manager._notice_read(NS(data=data))
+        self.assertEqual(len(pending),1)
+        await pending.pop()
+        self.assertEqual(self.services.calls[-2],("tts","speak",{"entity_id":"tts.example","media_player_entity_id":"media_player.example","message":"测试通知","cache":False,"language":"zh-CN"}))
+        self.assertEqual(self.services.calls[-1],("esphome","example_panel_notice_read_result",{"request_id":"boot-a_1","success":True}))
+        # Different legitimate request inside the rate window gets failure, no speech.
+        self.manager._notice_read(NS(data={**data,"request_id":"boot-a_2"}))
+        await pending.pop()
+        self.assertEqual(self.services.calls[-1],("esphome","example_panel_notice_read_result",{"request_id":"boot-a_2","success":False}))
+
+    async def test_tts_explicit_language_and_service_failure(self):
+        pending=self.prepare_voice("zh-TW")
+        await self.manager.send_notice("Test")
+        self.services.fail="speak"
+        self.manager._notice_read(NS(data={"device_id":"device-id","panel":"example-panel","message":"Test","request_id":"boot-b_1"}))
+        await pending.pop()
+        self.assertEqual(self.services.calls[-2][2]["language"],"zh-TW")
+        self.assertEqual(self.services.calls[-1][2],{"request_id":"boot-b_1","success":False})
+        self.assertFalse(self.manager.reading)
+
+    async def test_notice_player_requires_announcement_and_ownership(self):
+        self.prepare_voice()
+        self.rows[-1].attrs["supported_features"]=512
+        self.assertFalse(self.manager.notice_tts_ready())
+        self.rows[-1].attrs["supported_features"]=1049088
+        self.rows[-1].device_id="other"
+        self.assertFalse(self.manager.notice_tts_ready())

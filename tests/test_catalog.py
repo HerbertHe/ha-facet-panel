@@ -80,3 +80,11 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(chunks,[c["payload"] for c in f["chunks"]])
         self.assertEqual(f["begin"]["chunks"],len(chunks))
         self.assertEqual([c["index"] for c in f["chunks"]],list(range(len(chunks))))
+
+    def test_tts_language_validation(self):
+        rows=[]
+        for language in ("","zh-CN","zh-TW","en_US"):
+            self.assertEqual(validate_settings({"tts_language":language},rows,AREAS,PANEL)["tts_language"],language)
+        for language in ("invalid language","x","a"*80,7):
+            with self.assertRaises(ValueError):
+                validate_settings({"tts_language":language},rows,AREAS,PANEL)
