@@ -1,7 +1,21 @@
 {
+  "title": "智控面板",
   "config": {
-    "step": {"user": {"title": "选择 FACET 面板", "description": "先在 ESPHome 集成添加面板，确保设备在线。管理器通过已有的加密 ESPHome 接口通信。", "data": {"esphome_entry_id": "FACET 面板"}}},
-    "abort": {"no_panels": "没有可添加的 FACET 面板，请先连接 FACET ESPHome 设备。", "already_configured": "这个面板已配置。"},
-    "error": {"invalid_panel": "所选面板不可用。"}
+    "step": {
+      "user": {
+        "title": "选择智控面板",
+        "description": "先在 ESPHome 集成添加面板，确保设备在线。管理器通过已有的加密 ESPHome 接口通信。",
+        "data": {
+          "esphome_entry_id": "智控面板"
+        }
+      }
+    },
+    "abort": {
+      "no_panels": "没有可添加的智控面板，请先连接 FACET ESPHome 设备。",
+      "already_configured": "这个面板已配置。"
+    },
+    "error": {
+      "invalid_panel": "所选面板不可用。"
+    }
   }
 }

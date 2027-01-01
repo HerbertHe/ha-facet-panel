@@ -1,7 +1,21 @@
 {
+  "title": "FACET Manager",
   "config": {
-    "step": {"user": {"title": "Select a FACET panel", "description": "First pair the panel in ESPHome and ensure it is online. FACET Manager uses existing encrypted ESPHome actions.", "data": {"esphome_entry_id": "ESPHome FACET panel"}}},
-    "abort": {"no_panels": "No unconfigured FACET panel is available. Connect a FACET ESPHome device first.", "already_configured": "This FACET panel is already configured."},
-    "error": {"invalid_panel": "The selected FACET panel is not available."}
+    "step": {
+      "user": {
+        "title": "Select a FACET panel",
+        "description": "First pair the panel in ESPHome and ensure it is online. FACET Manager uses existing encrypted ESPHome actions.",
+        "data": {
+          "esphome_entry_id": "ESPHome FACET panel"
+        }
+      }
+    },
+    "abort": {
+      "no_panels": "No unconfigured FACET panel is available. Connect a FACET ESPHome device first.",
+      "already_configured": "This FACET panel is already configured."
+    },
+    "error": {
+      "invalid_panel": "The selected FACET panel is not available."
+    }
   }
 }

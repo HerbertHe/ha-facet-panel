@@ -1,10 +1,10 @@
-# FACET 管理器
+# 智控面板（FACET Manager）
 
 [English](README.md) · [FACET Panel 固件](https://github.com/HerbertHe/facet-panel)
 
-面向 JC3248W535 / JC3248W535C ESP32-S3 智能家居控制屏的 Home Assistant HACS 集成。FACET Panel 负责设备端的触屏 UI；FACET Manager 负责从 HA 中选择、整理及同步每块面板真正需要的信息。两个项目均以 GPL-3.0-only 开源，独立发布、不需要额外 Docker、数据库或 HA 长期访问令牌。
+面向 JC3248W535 / JC3248W535C ESP32-S3 智能家居控制屏的 Home Assistant HACS 集成。智控面板（FACET Panel）负责设备端的触屏 UI；智控面板（FACET Manager） 负责从 HA 中选择、整理及同步每块面板真正需要的信息。两个项目均以 GPL-3.0-only 开源，独立发布、不需要额外 Docker、数据库或 HA 长期访问令牌。
 
-![管理器示意](docs/manager-desktop.png)
+![管理器示意](docs/manager-desktop-zh.png)
 
 *通过实际管理器前端和虚构实体渲染的界面示意，右侧为触屏目录预览，不是硬件实拍。*
 
@@ -25,7 +25,7 @@
 2. **停用原有 FACET companion YAML 的目录同步自动化**，保留其他配置。每块面板只能由一个目录提供者同步，检测到原始 `facet_panel_area_catalog` 自动化启用时管理器会拒绝同步。
 3. HACS → 自定义存储库 → 添加 `HerbertHe/ha-facet-panel`，类别选择「集成」，下载并重启 HA。也可手动将 `custom_components/facet_panel` 复制到 HA 配置目录下的 `custom_components` 后重启。
 4. 「设置 → 设备与服务 → 添加集成」搜索 FACET Manager，选择实际配对的 ESPHome 面板。
-5. HA 管理员侧边栏打开 FACET 管理，配置数据源、房间和实体，预览后保存并同步。
+5. HA 管理员侧边栏打开智控面板，配置数据源、房间和实体，预览后保存并同步。
 
 注意：管理器控制的是设备端目录与交互体验，不是 ESPHome 已配对设备的权限隔离层。HA 自身服务权限仍生效。
 

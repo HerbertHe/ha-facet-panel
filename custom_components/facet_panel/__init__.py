@@ -42,7 +42,7 @@ async def async_setup_entry(hass, entry):
     if not managers:
         await panel_custom.async_register_panel(
             hass, frontend_url_path=PANEL_PATH, webcomponent_name="facet-manager-panel",
-            sidebar_title="FACET", sidebar_icon="mdi:tablet-dashboard",
+            sidebar_title="智控面板" if (getattr(hass.config, "language", "") or "").startswith("zh") else "FACET Manager", sidebar_icon="mdi:tablet-dashboard",
             module_url=f"{STATIC_PATH}/panel.js?v={VERSION}", require_admin=True,
             config_panel_domain=DOMAIN,
         )
